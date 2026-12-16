@@ -8,6 +8,103 @@ const { pool: defaultPool, verifyConnection } = require('./db');
 const { initDatabase } = require('./initDb');
 const { validateLoginPayload, formatComplaintId } = require('./services/validation');
 
+// ---- Private Supabase Storage helpers (Node 18+; uses built-in fetch) ----
+const STORAGE_BUCKET = 'civicsetu-evidence';
+const STORAGE_URL = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
+const STORAGE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+
+async function uploadProofList(items, complaintId) {
+  if (!Array.isArray(items)) return [];
+  const out = [];
+  for (const item of items) {
+    if (!item || typeof item !== 'object') continue;
+    const dataUrl = typeof item.url === 'string' ? item.url : '';
+    // Already uploaded: preserve the private object path and metadata.
+    if (!dataUrl.startsWith('data:')) {
+      out.push(item);
+      continue;
+    }
+    if (!STORAGE_URL || !STORAGE_KEY) {
+      throw new Error('Supabase Storage is not configured on the backend.');
+    }
+    const match = dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+    if (!match) throw new Error('Evidence must be a JPG, PNG, or WEBP image.');
+    const mime = match[1];
+    const buffer = Buffer.from(match[2], 'base64');
+    if (!buffer.length || buffer.length > 5 * 1024 * 1024) {
+      throw new Error('Each evidence image must be between 1 byte and 5 MB.');
+    }
+    const ext = mime === 'image/jpeg' ? 'jpg' : mime.split('/')[1];
+    const safeId = String(complaintId || 'unassigned').replace(/[^a-zA-Z0-9_-]/g, '_');
+    const objectPath = `complaints/${safeId}/${crypto.randomUUID()}.${ext}`;
+    const uploadUrl = `${STORAGE_URL}/storage/v1/object/${STORAGE_BUCKET}/${objectPath}`;
+    const uploaded = await fetch(uploadUrl, {
+      method: 'POST',
+      headers: {
+        apikey: STORAGE_KEY,
+        Authorization: `Bearer ${STORAGE_KEY}`,
+        'Content-Type': mime,
+        'x-upsert': 'false'
+      },
+      body: buffer
+    });
+    if (!uploaded.ok) {
+      const detail = await uploaded.text().catch(() => '');
+      throw new Error(`Supabase Storage upload failed (${uploaded.status}): ${detail.slice(0, 300)}`);
+    }
+
+    // Private bucket: create a time-limited signed URL for the current UI.
+    const signRes = await fetch(`${STORAGE_URL}/storage/v1/object/sign/${STORAGE_BUCKET}/${objectPath}`, {
+      method: 'POST',
+      headers: {
+        apikey: STORAGE_KEY,
+        Authorization: `Bearer ${STORAGE_KEY}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ expiresIn: 31536000 })
+    });
+    if (!signRes.ok) {
+      const detail = await signRes.text().catch(() => '');
+      throw new Error(`Supabase signed URL creation failed (${signRes.status}): ${detail.slice(0, 300)}`);
+    }
+    const signed = await signRes.json();
+    const signedPath = signed.signedURL || signed.signedUrl;
+    const signedUrl = signedPath.startsWith('http') ? signedPath : `${STORAGE_URL}/storage/v1${signedPath}`;
+    out.push({
+      name: String(item.name || `evidence.${ext}`),
+      type: mime,
+      hash: item.hash || null,
+      at: item.at || Date.now(),
+      gps: item.gps || null,
+      storagePath: objectPath,
+      url: signedUrl
+    });
+  }
+  return out;
+}
+
+async function uploadTicketEvidence(ticket) {
+  const id = ticket.complaintId || ticket.id || 'unassigned';
+  const updated = { ...ticket };
+  updated.proofs = await uploadProofList(updated.proofs || [], id);
+  if (updated.resProof) {
+    updated.resProof = (await uploadProofList([updated.resProof], id))[0] || null;
+  }
+  if (Array.isArray(updated.resProofs)) {
+    updated.resProofs = await uploadProofList(updated.resProofs, id);
+  }
+  if (Array.isArray(updated.resHistory)) {
+    const history = [];
+    for (const entry of updated.resHistory) {
+      const copy = { ...entry };
+      if (Array.isArray(copy.proofs)) copy.proofs = await uploadProofList(copy.proofs, id);
+      history.push(copy);
+    }
+    updated.resHistory = history;
+  }
+  return updated;
+}
+
 function rowToTicket(r) {
   return {
     id: r.complaint_id || r.id,
@@ -76,6 +173,17 @@ function createApp(pool = defaultPool) {
   app.use(express.json({ limit: '25mb' }));
   app.use(express.urlencoded({ extended: true, limit: '25mb' }));
   app.use(express.static(path.join(__dirname, '../frontend')));
+
+  // ---- Storage configuration health check (never returns credentials) ----
+  app.get('/api/storage/health', (_req, res) => {
+    const configured = Boolean(STORAGE_URL && STORAGE_KEY);
+    return res.status(configured ? 200 : 503).json({
+      ok: configured,
+      bucket: STORAGE_BUCKET,
+      privacy: 'private',
+      configured
+    });
+  });
 
   // ---- Health Check ----
   app.get('/api/health', async (_req, res) => {
@@ -360,7 +468,7 @@ function createApp(pool = defaultPool) {
       const timeline = Array.isArray(body.timeline) && body.timeline.length > 0
         ? body.timeline
         : [['Just now', `Submitted and assigned unique ID ${complaintId}`]];
-      const proofs = Array.isArray(body.proofs) ? body.proofs : [];
+      const proofs = await uploadProofList(Array.isArray(body.proofs) ? body.proofs : [], complaintId);
 
       const ins = await client.query(
         `INSERT INTO public.tickets (
@@ -542,7 +650,8 @@ function createApp(pool = defaultPool) {
     try {
       await client.query('BEGIN');
 
-      for (const t of tickets) {
+      for (const originalTicket of tickets) {
+        const t = await uploadTicketEvidence(originalTicket);
         const cid = t.complaintId || t.id;
         await client.query(
           `INSERT INTO public.tickets (
