@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CivicSetu — Community-Verified Accountability Platform</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<script>tailwind.config={theme:{extend:{colors:{navy:'#1F2A44',royal:'#1E56E0',electric:'#2F6BFF',teal2:'#0D9488',emer:'#10B981',orange2:'#F59A23',amber2:'#F5B53D',coral:'#EF4444',canvas:'#F7F8FB',soft:'#EAF3FE',line:'#ECEEF3'}}}}</script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{font-family:'Plus Jakarta Sans',Inter,system-ui,sans-serif;background:#F7F8FB;color:#1F2A44;font-size:15px}
+h1,h2,h3,.num{font-family:Manrope,'Plus Jakarta Sans',system-ui,sans-serif}
+.card{background:#fff;border:1px solid #E2E8F0;border-radius:14px;box-shadow:0 1px 2px rgba(16,27,53,.05);transition:transform .2s,box-shadow .2s}
+.lift:hover{transform:translateY(-2px);box-shadow:0 10px 24px -10px rgba(16,27,53,.25)}
+:focus-visible{outline:3px solid #2563EB;outline-offset:2px}
+.fade{animation:fade .35s ease}@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.ring-p::before{content:'';position:absolute;inset:-8px;border-radius:9999px;border:3px solid #F97316;animation:ring 1.3s infinite}
+@keyframes ring{0%{transform:scale(.9);opacity:.8}100%{transform:scale(1.35);opacity:0}}
+.wv{width:4px;border-radius:9px;background:#F97316;animation:wv .75s ease-in-out infinite}.wv:nth-child(2){animation-delay:.12s}.wv:nth-child(3){animation-delay:.24s}.wv:nth-child(4){animation-delay:.36s}.wv:nth-child(5){animation-delay:.48s}
+@keyframes wv{0%,100%{height:6px}50%{height:28px}}
+.blink{animation:bl 1.4s infinite}@keyframes bl{50%{opacity:.55}}
+.pop{animation:pop .4s}@keyframes pop{40%{transform:scale(1.15)}}
+.chk{stroke-dasharray:60;stroke-dashoffset:60;animation:dr .7s .2s forwards}@keyframes dr{to{stroke-dashoffset:0}}
+.spin{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.nav-b{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:10px;color:#64748B;font-weight:600;font-size:14px;transition:.2s}
+.nav-b:hover{background:#EAF3FE;color:#2F6BFF}.nav-b.on{background:#2F6BFF;color:#fff}
+.leaflet-container{overflow:hidden;position:relative;background:#dfe9f5;outline:0;-webkit-tap-highlight-color:transparent;touch-action:none}
+.leaflet-pane,.leaflet-tile,.leaflet-marker-icon,.leaflet-tile-container,.leaflet-layer,.leaflet-overlay-pane svg{position:absolute;left:0;top:0}
+.leaflet-tile{visibility:hidden;user-select:none;-webkit-user-drag:none}.leaflet-tile-loaded{visibility:inherit}
+.leaflet-zoom-animated{transform-origin:0 0}.leaflet-zoom-anim .leaflet-zoom-animated{transition:transform .25s cubic-bezier(0,0,.25,1)}
+.leaflet-tile-pane{z-index:200}.leaflet-overlay-pane{z-index:400}.leaflet-marker-pane{z-index:600}.leaflet-tooltip-pane{z-index:650}.leaflet-popup-pane{z-index:700}
+.leaflet-control{position:relative;z-index:800;pointer-events:auto;float:left;clear:both}.leaflet-right .leaflet-control{float:right}
+.leaflet-top,.leaflet-bottom{position:absolute;z-index:1000;pointer-events:none}.leaflet-top{top:0}.leaflet-left{left:0}.leaflet-right{right:0}.leaflet-bottom{bottom:0}
+.leaflet-container img{max-width:none!important}.leaflet-interactive{cursor:pointer}
+.leaflet-control-zoom{margin:10px;border:2px solid rgba(0,0,0,.25);border-radius:6px;overflow:hidden}
+.leaflet-control-zoom a{display:block;width:34px;height:34px;line-height:34px;text-align:center;background:#fff;color:#1F2A44;border-bottom:1px solid #ddd;text-decoration:none;font:700 20px sans-serif}
+.leaflet-control-attribution{background:rgba(255,255,255,.85);font-size:11px;padding:0 6px;margin:0}
+.leaflet-tooltip{position:absolute;background:#fff;border:1px solid #ccc;border-radius:6px;padding:4px 8px;font-size:12px;white-space:nowrap;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.calm *{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="overlay" class="fixed inset-0 bg-navy/60 z-30 hidden lg:hidden"></div>
+<aside id="sidebar" aria-label="Main navigation" class="fixed inset-y-0 left-0 w-64 z-40 bg-white text-slate-800 border-r border-line flex flex-col -translate-x-full lg:translate-x-0 transition-transform">
+  <div class="flex items-center gap-3 px-5 py-5">
+    <div class="w-10 h-10 rounded-xl bg-electric text-white flex items-center justify-center"><i data-lucide="shield-check" class="w-6 h-6"></i></div>
+    <div><div class="font-extrabold text-lg leading-none num text-navy">CivicSetu</div><div class="text-xs text-slate-500 mt-1">Accountable civic services</div></div>
+  </div>
+  <nav id="nav" class="px-3 space-y-1 flex-1 overflow-y-auto"></nav>
+  <div class="m-3 p-3 rounded-xl bg-soft text-xs text-slate-600">Prototype · all data shown is <b>simulated demo data</b>.</div>
+</aside>
+
+<div class="lg:pl-64 min-h-screen flex flex-col">
+<header class="sticky top-0 z-20 bg-white/90 backdrop-blur border-b border-line">
+  <div class="flex items-center gap-3 px-4 sm:px-6 py-3">
+    <button id="btn-menu" aria-label="Open menu" class="lg:hidden p-2 rounded-lg border border-line"><i data-lucide="menu" class="w-5 h-5"></i></button>
+    <h2 id="page-title" class="font-extrabold text-lg flex-1 truncate">Overview</h2>
+    <span id="lang-slot" class="shrink-0"></span><label class="hidden sm:flex items-center gap-2 text-sm"><i data-lucide="map-pin" class="w-4 h-4 text-electric"></i>
+      <select id="hdr-ward" aria-label="Current ward" class="border border-line rounded-lg px-2 py-1.5 bg-white text-sm"></select></label>
+    <button id="btn-bell" aria-label="Alerts" class="relative p-2 rounded-lg border border-line"><i data-lucide="bell" class="w-5 h-5"></i><span id="bell-n" class="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-coral text-white text-xs font-bold flex items-center justify-center">0</span></button><div id="notif" class="hidden absolute right-4 top-16 w-80 max-w-[92vw] card p-3 z-50 max-h-80 overflow-y-auto"></div>
+    <button data-go="settings" class="flex items-center gap-2 pl-1"><span class="w-9 h-9 rounded-full bg-soft text-royal font-bold flex items-center justify-center">SG</span>
+      <span class="hidden md:block text-left leading-tight"><span id="hp-rank" class="block text-sm font-bold">Street Guardian</span><span id="hp-pts" class="block text-xs text-slate-500">120 pts</span></span></button>
+  </div>
+</header>
+
+<main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
+
+<!-- HOME -->
+<section id='v-home' class='view hidden space-y-6'>
+<div id='cam-card' class='rounded-2xl bg-navy text-white p-6 sm:p-10 text-center' style='background-image:radial-gradient(circle at 80% 0,rgba(47,107,255,.45),transparent 55%)'>
+ <div class='flex items-center justify-center gap-2 font-extrabold'><i data-lucide='shield-check' class='w-6 h-6'></i>CivicSetu</div>
+ <button id='cam-btn' type='button' aria-label='Open camera options' class='relative mx-auto mt-6 w-36 h-36 rounded-full bg-electric hover:bg-blue-600 flex items-center justify-center shadow-2xl transition'><i data-lucide='camera' class='w-16 h-16'></i><span id='cam-count' class='hidden absolute -top-1 -right-1 w-9 h-9 rounded-full bg-emer text-white font-bold flex items-center justify-center'></span></button>
+ <h1 class='text-3xl sm:text-4xl font-extrabold mt-5'>Register Your Complaint</h1>
+ <p class='text-indigo-100 mt-1'>Capture the problem. Report it. Track the resolution.</p>
+ <div id='cam-sheet' class='hidden mt-5 mx-auto max-w-md bg-white text-slate-900 rounded-2xl p-4 text-left space-y-2'>
+  <label id='cam-take' class='block text-center cursor-pointer py-3 rounded-xl bg-electric text-white font-bold'>📷 Take photo / Retake<input id='cam-in' type='file' accept='image/*' capture='environment' class='hidden'></label>
+  <label class='block text-center cursor-pointer py-3 rounded-xl bg-soft text-royal font-bold'>🖼 Upload from gallery<input id='gal-in' type='file' accept='image/jpeg,image/png,image/webp' multiple class='hidden'></label>
+  <video id='cam-video' autoplay playsinline muted class='hidden w-full rounded-xl bg-black'></video><div id='cam-live-btns' class='hidden flex gap-2'><button id='cam-snap' type='button' class='flex-1 py-3 rounded-xl bg-orange2 text-white font-bold'>Capture</button><button id='cam-close' type='button' class='px-4 py-3 rounded-xl border border-line font-semibold'>Cancel</button></div><div id='cam-prev' class='flex flex-wrap gap-2'></div>
+  <button id='cam-go' type='button' class='w-full py-3 rounded-xl bg-emer text-white font-bold'>Register your complaint →</button>
+  <p class='text-xs text-slate-500'>JPG, PNG or WEBP, up to <span class='max-mb'>5</span> MB each. At least one photo is required. The original file is kept unchanged with a SHA-256 fingerprint.</p>
+ </div></div>
+<div class='rounded-2xl bg-[#FFF1D0] p-6 sm:p-10 text-center'>
+ <div class='flex justify-center'><select id='ui-lang' aria-label='Language' class='border border-amber-200 bg-white rounded-lg px-3 py-2 text-sm font-semibold'><option value='en-IN'>English</option><option value='hi-IN'>हिन्दी</option><option value='mr-IN'>मराठी</option></select></div>
+ <p data-i='tag' class='text-sm font-bold text-orange-700 mt-4'></p>
+ <h1 data-i='title' class='text-3xl sm:text-5xl font-extrabold mt-2'></h1>
+ <p class='text-slate-700 mt-2'>Amravati, Maharashtra · <b>fictional demo data</b></p>
+ <div class='flex flex-col items-center mt-6'>
+  <button id='orb' type='button' aria-label='Speak your problem' class='relative w-36 h-36 rounded-full text-white flex items-center justify-center shadow-xl' style='background:radial-gradient(circle at 30% 30%,#7DB1FF,#2F6BFF 60%,#1E3FA8)'><i data-lucide='mic' class='w-14 h-14'></i></button>
+  <div id='orb-bars' class='flex items-end gap-1 h-10 mt-4'></div>
+  <p id='orb-hint' data-i='hint' class='mt-2 font-bold'></p>
+  <div id='orb-confirm' class='hidden w-full max-w-xl mt-4 text-left bg-white rounded-xl p-4 border border-amber-200'><label class='text-sm font-bold'>We heard this (you can edit it)<textarea id='orb-text' rows='3' class='mt-1 w-full border border-line rounded-lg p-2 font-normal'></textarea></label><div class='flex flex-wrap gap-2 mt-2'><button id='orb-form' type='button' class='px-5 py-3 rounded-xl bg-emer text-white font-bold'>Use in complaint form</button><button id='orb-go' type='button' class='px-5 py-3 rounded-xl bg-electric text-white font-bold'>Continue with AI assistant</button></div></div>
+  <div class='flex flex-wrap justify-center gap-3 mt-5'><button data-go='register' class='px-5 py-3 rounded-xl bg-orange2 text-white font-bold'>📝 Register a complaint</button><button data-go='assistant' data-i='type' class='px-5 py-3 rounded-xl bg-white border border-line font-bold'></button><button data-go='tracking' data-i='track' class='px-5 py-3 rounded-xl bg-white border border-line font-bold'></button></div>
+ </div>
+</div>
+<div id='home-reg' class='space-y-5'></div>
+<div class='grid lg:grid-cols-3 gap-5'>
+ <div class='card p-5 lg:col-span-2'><h3 data-i='recent' class='font-extrabold mb-2'></h3><div id='h-recent' class='divide-y divide-line'></div></div>
+ <div class='card p-5'><h3 class='font-extrabold mb-2'>Community impact <span class='text-xs font-normal text-slate-500'>(demo)</span></h3><div id='h-stats' class='space-y-2'></div></div>
+</div>
+<div class='card p-5'><h3 data-i='how' class='font-extrabold mb-3'></h3><div class='grid sm:grid-cols-4 gap-3 text-sm'>
+ <div class='rounded-xl bg-soft p-3'><b>1. Speak or type</b><br>In Marathi, Hindi or English.</div><div class='rounded-xl bg-soft p-3'><b>2. AI understands</b><br>Finds issue, place and department.</div><div class='rounded-xl bg-soft p-3'><b>3. Officer acts</b><br>Deadline starts; delays escalate.</div><div class='rounded-xl bg-soft p-3'><b>4. You confirm</b><br>Closed only when you agree.</div></div></div>
+<div class='grid lg:grid-cols-2 gap-5'>
+ <div class='card p-5'><h3 data-i='emerg' class='font-extrabold mb-2'></h3><div class='grid grid-cols-2 gap-2 text-sm'><a href='tel:112' class='rounded-xl bg-red-50 p-3 font-bold text-red-800'>112 · Emergency</a><a href='tel:108' class='rounded-xl bg-red-50 p-3 font-bold text-red-800'>108 · Ambulance</a><a href='tel:101' class='rounded-xl bg-red-50 p-3 font-bold text-red-800'>101 · Fire</a><a href='tel:181' class='rounded-xl bg-red-50 p-3 font-bold text-red-800'>181 · Women helpline</a></div></div>
+ <div class='card p-5'><h3 data-i='access' class='font-extrabold mb-2'></h3><div class='flex flex-wrap gap-2'><button id='acc-big' class='px-4 py-2.5 rounded-xl border border-line font-bold'>A+ Larger text</button><button id='acc-hc' class='px-4 py-2.5 rounded-xl border border-line font-bold'>◐ High contrast</button><button id='acc-tts' class='px-4 py-2.5 rounded-xl border border-line font-bold'>🔊 Read AI replies aloud: Off</button></div></div>
+</div>
+</section>
+
+<!-- ASSISTANT -->
+<section id='v-assistant' class='view hidden'><div class='card p-4 sm:p-6 max-w-3xl mx-auto'>
+ <div class='flex flex-wrap justify-between items-center gap-2'><h1 class='text-xl font-extrabold'>AI Complaint Assistant</h1><span class='text-xs font-bold bg-amber-100 text-amber-800 rounded-full px-3 py-1'>Demo AI · simulated replies</span></div>
+ <div id='chat' aria-live='polite' class='mt-4 space-y-3 max-h-[50vh] overflow-y-auto'></div>
+ <div id='chat-confirm' class='mt-3'></div><div id='chat-receipt' class='mt-3'></div>
+ <div class='flex gap-2 mt-4'><button id='c-mic' type='button' aria-label='Speak' class='w-12 h-12 rounded-xl bg-orange2 text-white flex items-center justify-center shrink-0'><i data-lucide='mic' class='w-5 h-5'></i></button><input id='c-in' aria-label='Your message' placeholder='Type your problem…' class='flex-1 min-w-0 border border-line rounded-xl px-3 py-2'><button id='c-send' type='button' class='px-5 rounded-xl bg-electric text-white font-bold'>Send</button></div>
+ <div class='flex flex-wrap gap-2 mt-3'><button id='c-demo' class='px-3 py-2 rounded-lg bg-soft text-royal text-sm font-semibold'>Try demo: Rajapeth streetlights (Hindi)</button><button id='c-vague' class='px-3 py-2 rounded-lg bg-soft text-royal text-sm font-semibold'>Try a vague complaint</button><button id='c-reset' class='px-3 py-2 rounded-lg border border-line text-sm font-semibold'>Start over</button></div>
+</div></section>
+
+<!-- MAP -->
+<section id='v-map' class='view hidden space-y-4'>
+ <div class='card p-4'><div class='flex flex-wrap justify-between gap-2'><h1 class='text-xl font-extrabold'>Amravati Civic Intelligence Map</h1><span class='text-xs font-bold bg-amber-100 text-amber-800 rounded-full px-3 py-1'>Schematic demo map · fictional data</span></div>
+ <div id='map-stats' class='grid grid-cols-2 sm:grid-cols-5 gap-2 mt-3'></div>
+ <div class='flex flex-wrap items-center gap-2 mt-3'><div id='map-filters' class='flex flex-wrap gap-2'></div><label class='text-sm font-semibold ml-auto flex items-center gap-2'><input id='map-heat' type='checkbox' checked class='w-4 h-4'>Heatmap</label></div></div>
+ <div class='grid lg:grid-cols-12 gap-4'><div class='lg:col-span-8 card p-2'><div class='flex flex-wrap items-center gap-2 p-2'><button id='mt-real' type='button'>Real map</button><button id='mt-sch' type='button'>Schematic</button><a id='osm-link' target='_blank' rel='noopener' class='text-sm font-semibold text-electric hover:underline'>Open in OpenStreetMap ↗</a><span id='map-note' class='text-xs text-amber-700'></span></div><div id='map-real' class='w-full rounded-xl' style='height:420px'></div><svg id='map-svg' viewBox='0 0 600 420' role='img' aria-label='Schematic map of Amravati wards with complaint markers' class='w-full h-auto rounded-xl hidden'></svg></div><div id='map-panel' class='lg:col-span-4 card p-4'></div></div>
+ <div class='card p-4'><h3 class='font-extrabold mb-1'>Pattern watch <span class='text-xs font-normal text-slate-500'>(demo · low confidence, not confirmed facts)</span></h3><div id='map-ins' class='text-sm space-y-1'></div></div>
+</section>
+
+<!-- DEPARTMENTS -->
+<section id='v-depts' class='view hidden space-y-5'>
+ <div class='card p-5'><h1 class='text-xl font-extrabold'>Departments &amp; Rules</h1><p class='text-sm text-slate-600 mt-1'>Fictional demo directory for Amravati. Nothing here is connected to a real government office.</p></div>
+ <div id='dir' class='grid sm:grid-cols-2 gap-4'></div>
+ <div class='grid lg:grid-cols-2 gap-5'>
+  <div class='card p-5'><h3 class='font-extrabold'>Response deadlines (admin-set)</h3><p class='text-xs text-slate-500 mb-3'>Applied to new complaints. The AI never invents deadlines.</p><div id='sla-rules' class='grid grid-cols-3 gap-3'></div>
+   <p class='text-sm mt-4'><b>Escalation:</b> Assigned officer → on deadline breach, auto-escalated to Municipal Commissioner and logged. <span class='text-slate-500'>(Multi-level chains and pre-deadline reminders need a backend.)</span></p></div>
+  <div class='card p-5'><h3 class='font-extrabold'>Human review queue</h3><p class='text-xs text-slate-500 mb-2'>Complaints the AI could not route confidently.</p><div id='review-q' class='divide-y divide-line'></div></div>
+ </div>
+ <div class='card p-5 text-sm'><h3 class='font-extrabold mb-1'>How metrics are calculated</h3><p>SLA compliance = complaints never escalated ÷ all complaints. Verified resolution = citizen-confirmed ÷ all. Avg resolution time = mean of (closed time − created time) for citizen-confirmed tickets. Department score = 92 − 18×escalations − 22×fake-closure strikes + 4×verified fixes (capped 25–99) — a demo formula, not an official rating.</p></div>
+</section>
+
+<!-- OVERVIEW -->
+<section id="v-overview" class="view space-y-6">
+  <div class="rounded-2xl bg-[#FFF1D0] text-slate-900 p-6 sm:p-8 relative overflow-hidden">
+    <span class="inline-block text-xs font-bold uppercase tracking-wider bg-white/70 border border-amber-200 rounded-full px-3 py-1">Simulated demo data</span>
+    <h1 class="text-2xl sm:text-4xl font-extrabold mt-3">Welcome to CivicSetu</h1>
+    <p class="text-slate-700 mt-2 max-w-xl text-base">Making every complaint count. Making every resolution accountable.</p>
+    <button data-go="register" class="mt-5 inline-flex items-center gap-2 bg-orange2 hover:bg-orange-600 text-white font-bold px-5 py-3 rounded-xl transition"><i data-lucide="mic" class="w-5 h-5"></i>Register a complaint with AI</button>
+  </div>
+  <div id="stats" class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4"></div>
+  <div class="card p-5"><div class="flex items-center justify-between mb-3"><h3 class="font-extrabold">Recent neighborhood activity</h3><button data-go="pulse" class="text-sm font-semibold text-electric hover:underline">Open Pulse</button></div><div id="recent" class="divide-y divide-line"></div></div>
+</section>
+
+<!-- PULSE -->
+<section id="v-pulse" class="view hidden space-y-5">
+  <div id="spot"></div>
+  <div class="card p-4 grid grid-cols-2 lg:grid-cols-6 gap-2">
+    <div class="col-span-2 lg:col-span-2 relative"><i data-lucide="search" class="w-4 h-4 absolute left-3 top-3 text-slate-400"></i><input id="f-q" aria-label="Search complaints" placeholder="Search complaints…" class="w-full border border-line rounded-lg pl-9 pr-3 py-2 text-sm"></div>
+    <select id="f-dept" aria-label="Department" class="border border-line rounded-lg px-2 py-2 text-sm"></select>
+    <select id="f-ward" aria-label="Ward" class="border border-line rounded-lg px-2 py-2 text-sm"></select>
+    <select id="f-pri" aria-label="Priority" class="border border-line rounded-lg px-2 py-2 text-sm"><option value="">All priorities</option><option>Critical</option><option>High</option><option>Medium</option></select>
+    <select id="f-st" aria-label="Status" class="border border-line rounded-lg px-2 py-2 text-sm"><option value="">All statuses</option><option>Assigned</option><option>In Progress</option><option>Pending Verification</option><option>Escalated</option><option>Verified Fixed</option></select>
+    <select id="f-sort" aria-label="Sort" class="col-span-2 lg:col-span-1 border border-line rounded-lg px-2 py-2 text-sm"><option value="new">Newest first</option><option value="urgent">Most urgent first</option></select>
+  </div>
+  <div id="feed" class="space-y-3"></div>
+</section>
+
+<!-- REGISTER -->
+<section id="v-register" class="view hidden space-y-5">
+  <div class="card p-5 sm:p-7">
+    <h1 class="text-xl sm:text-2xl font-extrabold">Tell us what's wrong in your neighborhood.</h1>
+    <p class="text-slate-600 mt-1">Our AI will take it from here. Speak in English, Hindi or Marathi — or type below.</p>
+    <div class="grid sm:grid-cols-2 gap-3 mt-4">
+      <label class="text-sm font-semibold">Language<select id="in-lang" class="mt-1 w-full border border-line rounded-lg px-3 py-2.5 font-normal"><option value="en-IN">English</option><option value="hi-IN">हिन्दी (Hindi)</option><option value="mr-IN">मराठी (Marathi)</option></select></label>
+      <label class="text-sm font-semibold">Ward<select id="in-ward" class="mt-1 w-full border border-line rounded-lg px-3 py-2.5 font-normal"></select></label>
+    </div>
+    <div class="flex flex-col items-center py-6">
+      <button id="btn-mic" type="button" aria-label="Start voice recording" class="relative w-24 h-24 rounded-full bg-orange2 hover:bg-orange-600 text-white flex items-center justify-center shadow-lg transition"><i data-lucide="mic" class="w-10 h-10"></i></button>
+      <div id="waves" class="hidden items-center gap-1 h-8 mt-3"><span class="wv"></span><span class="wv"></span><span class="wv"></span><span class="wv"></span><span class="wv"></span></div>
+      <p id="mic-hint" class="text-sm text-slate-500 mt-3">Tap the microphone and describe the problem</p>
+    </div>
+    <label class="text-sm font-semibold">Your complaint<textarea id="in-text" rows="3" placeholder="e.g. Sparking electric pole near Civil Lines gate" class="mt-1 w-full border border-line rounded-lg px-3 py-2.5 font-normal"></textarea></label>
+    <label class="block text-sm font-semibold mt-3">Upload proof of the problem (photo, video or PDF · max 5 MB)<input id="in-proof" type="file" accept="image/*,video/*,application/pdf" class="mt-1 block w-full text-sm"></label><div id="proof-prev"></div><div id="form-photos" class="flex flex-wrap gap-2 mt-2"></div>
+    <div class="grid sm:grid-cols-2 gap-3 mt-3"><label class="text-sm font-semibold">Complaint title<input id="in-title" placeholder="e.g. Streetlights off for 10 days" class="mt-1 w-full border border-line rounded-lg px-3 py-2.5 font-normal"></label><label class="text-sm font-semibold">Category<select id="in-cat" class="mt-1 w-full border border-line rounded-lg px-3 py-2.5 font-normal"><option value="">Let AI decide</option><option>Streetlight not working</option><option>Garbage not collected</option><option>Damaged road pothole</option><option>Water leakage pipe</option></select></label></div>
+    <div class="flex flex-wrap items-center gap-3 mt-3"><button id="btn-gps" type="button" class="px-4 py-2.5 rounded-xl border border-line font-semibold text-sm">📍 Use my GPS location</button><span id="gps-out" class="text-sm text-slate-600">Location not shared</span><span class="text-xs text-slate-500 ml-auto">Reported: <b id="in-when"></b></span></div>
+    <div class="flex flex-wrap items-center gap-2 mt-3">
+      <span class="text-sm text-slate-500">Quick try:</span>
+      <button data-sample="light_hi" class="smp text-sm px-3 py-1.5 rounded-full bg-soft text-royal font-semibold">💡 Hindi: Rajapeth streetlights</button>
+      <button data-sample="wire" class="smp text-sm px-3 py-1.5 rounded-full bg-soft text-royal font-semibold">⚡ Sparking wire</button>
+      <button data-sample="water_hi" class="smp text-sm px-3 py-1.5 rounded-full bg-soft text-royal font-semibold">💧 Hindi: burst pipe</button>
+      <button data-sample="waste_mr" class="smp text-sm px-3 py-1.5 rounded-full bg-soft text-royal font-semibold">🗑️ Marathi: garbage bin</button>
+    </div>
+    <div class="flex flex-wrap gap-3 mt-5">
+      <button id="btn-demo" type="button" class="px-4 py-3 rounded-xl border border-line font-semibold hover:bg-soft">Demo voice</button>
+      <button id="btn-submit" type="button" class="flex-1 sm:flex-none px-6 py-3 rounded-xl bg-electric hover:bg-blue-700 text-white font-bold flex items-center justify-center gap-2"><i data-lucide="sparkles" class="w-5 h-5"></i>Submit with AI</button>
+    </div>
+    <div id="proc" class="hidden mt-5 rounded-xl bg-soft border border-indigo-200 p-4 flex items-center gap-3"><i data-lucide="loader-2" class="w-5 h-5 text-royal spin"></i><span id="proc-t" class="font-semibold text-royal text-sm">Reading your complaint…</span></div>
+  </div>
+  <div id="receipt"></div>
+</section>
+
+<!-- TRACKING -->
+<section id="v-tracking" class="view hidden space-y-4">
+  <div class="card p-4 flex flex-wrap items-center gap-3">
+    <div class="relative flex-1 min-w-[220px]">
+      <i data-lucide="search" class="w-4 h-4 absolute left-3 top-3 text-slate-400"></i>
+      <input id="trk-search" aria-label="Search by Complaint ID" placeholder="Search by Complaint ID (e.g. CIV-2026-000001) or keyword…" class="w-full border border-line rounded-xl pl-9 pr-3 py-2 text-sm">
+    </div>
+    <select id="trk-status-filter" aria-label="Filter tracking by status" class="border border-line rounded-xl px-3 py-2 text-sm bg-white">
+      <option value="">All statuses</option>
+      <option value="Submitted">Submitted</option>
+      <option value="Assigned">Assigned</option>
+      <option value="In Progress">In Progress</option>
+      <option value="Under Review">Under Review</option>
+      <option value="Pending Verification">Pending Verification</option>
+      <option value="Resolved">Resolved</option>
+      <option value="Verified Fixed">Verified Fixed</option>
+      <option value="Reopened">Reopened</option>
+      <option value="Escalated">Escalated</option>
+    </select>
+    <button id="trk-db-lookup" type="button" class="px-4 py-2 rounded-xl bg-electric hover:bg-blue-700 text-white font-bold text-sm">Track ID in DB</button>
+  </div>
+  <div class="grid lg:grid-cols-12 gap-5 items-start"><div id="trk-list" class="lg:col-span-5 space-y-3"></div><div id="trk-detail" class="lg:col-span-7 card p-5"></div></div>
+</section>
+
+<!-- TRUST -->
+<section id="v-trust" class="view hidden space-y-5">
+  <div class="card p-5 flex flex-wrap items-center justify-between gap-4" style="background:#D4ECFD;border-color:#D4ECFD"><div><h1 class="text-xl font-extrabold">Public Trust Score</h1><p class="text-sm text-slate-500">Live grades from SLA adherence, citizen-verified fixes and fake-closure strikes (demo data).</p></div>
+    <div class="flex items-center gap-3 bg-soft rounded-xl px-4 py-2.5"><div><p class="text-xs font-semibold text-slate-500">Citywide Trust Index</p><p id="city-score" class="num text-2xl font-extrabold text-royal">–</p></div><div id="city-grade" class="w-12 h-12 rounded-xl bg-royal text-white flex items-center justify-center text-xl font-extrabold">–</div></div></div>
+  <div id="kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+  <div id="dept-grid" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+  <div class="card p-5 overflow-x-auto"><h3 class="font-extrabold mb-2">Officer performance <span class="text-xs font-normal text-slate-500">(demo officers)</span></h3><table id="off-tbl" class="w-full text-sm min-w-[560px]"></table><p class="text-xs text-slate-500 mt-2">Overdue is not treated as negligence by itself: approved extensions, escalations and reasons are recorded in each complaint's history.</p></div>
+  <div class="grid lg:grid-cols-2 gap-5">
+    <div class="card p-5"><h3 class="font-extrabold mb-2">Department integrity</h3><div class="relative h-64"><canvas id="ch-bar"></canvas></div></div>
+    <div class="card p-5"><h3 class="font-extrabold mb-2">Complaint status mix</h3><div class="relative h-64"><canvas id="ch-donut"></canvas></div></div>
+    <div class="card p-5 lg:col-span-2"><h3 class="font-extrabold mb-2">Resolution trend <span class="text-xs font-normal text-slate-500">(demo trend)</span></h3><div class="relative h-56"><canvas id="ch-line"></canvas></div></div>
+  </div>
+</section>
+
+<!-- COMMAND -->
+<section id="v-command" class="view hidden space-y-5">
+  <div class="card p-4 flex flex-wrap items-center justify-between gap-3">
+    <div><h1 class="text-xl font-extrabold">Officer Command Center</h1><p class="text-sm text-slate-500">Officers cannot force-close tickets. Fixes need AI photo audit plus citizen sign-off.</p></div>
+    <div class="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2"><span class="text-sm font-bold text-amber-900">Demo SLA clock</span>
+      <button id="w2" class="px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-sm font-semibold">+2 hrs</button>
+      <button id="w6" class="px-3 py-1.5 rounded-lg bg-orange2 text-white text-sm font-semibold">+6 hrs</button></div>
+  </div>
+  <div id="cmd-alert"></div>
+  <div class="grid lg:grid-cols-12 gap-5 items-start"><div id="cmd-q" class="lg:col-span-7 space-y-3"></div><div id="cmd-i" class="lg:col-span-5 card p-5"></div></div>
+</section>
+
+<!-- LEDGER -->
+<section id="v-ledger" class="view hidden space-y-5">
+  <div class="card p-5"><h1 class="text-xl font-extrabold">Audit Ledger</h1>
+    <p class="text-sm text-slate-600 mt-1">Each entry is hashed with SHA-256 (Web Crypto) and chained to the previous entry's hash, so edits to earlier entries would be detectable.</p>
+    <div class="flex flex-wrap items-center gap-2 mt-3"><button id="lg-verify" type="button" class="px-4 py-2.5 rounded-xl bg-electric text-white font-bold text-sm">Verify chain</button><button id="lg-tamper" type="button" class="px-4 py-2.5 rounded-xl border border-line font-semibold text-sm">Tamper with oldest entry (toggle)</button><span id="lg-res" class="text-sm font-bold"></span></div>
+    <p class="text-sm mt-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 p-3"><b>Prototype notice:</b> this ledger lives only in your browser. It is <b>not</b> tamper-proof or a blockchain — a real deployment needs a server-backed, append-only store. Ticket references like <code>0x8a2f…</code> are short demo IDs, not cryptographic hashes.</p></div>
+  <div id="ledger" class="relative pl-6 space-y-3 before:content-[''] before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-line"></div>
+</section>
+
+<!-- SETTINGS -->
+<section id="v-settings" class="view hidden"><div class="card p-5 max-w-xl space-y-5">
+  <h1 class="text-xl font-extrabold">Settings</h1>
+  <label class="block text-sm font-semibold">Default complaint language<select id="s-lang" class="mt-1 w-full border border-line rounded-lg px-3 py-2.5 font-normal"><option value="en-IN">English</option><option value="hi-IN">हिन्दी</option><option value="mr-IN">मराठी</option></select></label>
+  <label class="flex items-center justify-between text-sm font-semibold">Larger text<input id="s-big" type="checkbox" class="w-5 h-5"></label>
+  <label class="flex items-center justify-between text-sm font-semibold">Reduce animations<input id="s-calm" type="checkbox" class="w-5 h-5"></label>
+  <div class="pt-3 border-t border-line"><button id="s-reset" class="px-4 py-2.5 rounded-xl bg-coral text-white font-bold">Reset demo data</button><p class="text-xs text-slate-500 mt-2">Reloads the page and restores the original simulated data.</p></div>
+</div></section>
+
+</main></div>
+<div id="toasts" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 w-full max-w-sm px-4 sm:px-0 pointer-events-none" aria-live="polite"></div>
+
+<script>
+const $=i=>document.getElementById(i),SLA={Critical:4,High:12,Medium:24},now=()=>Math.floor(Date.now()/1000);
+const WARDS=['Ward 04 — Rajapeth','Ward 12 — Camp Area','Ward 19 — Gadge Nagar','Ward 08 — Badnera Road'];
+const DEPTS=['Water Supply','Roads & Infrastructure','Electricity & Streetlights','Sanitation & Waste'];
+const NAV=[['home','Home','home'],['assistant','AI Assistant','message-circle'],['overview','Overview','layout-dashboard'],['pulse','Neighborhood Pulse','radio'],['map','Civic Map','map'],['register','Register Complaint','mic'],['tracking','Complaint Tracking','route'],['trust','Public Trust Score','award'],['command','Officer Command Center','sliders-horizontal'],['depts','Departments & Rules','building-2'],['ledger','Audit Ledger','link-2'],['settings','Settings','settings']];
+function makeHash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return '0x'+(h>>>0).toString(16).padStart(8,'0')+((h*31)>>>0).toString(16).padStart(8,'0').slice(0,4)}
+const SAMPLES={light_hi:{lang:'hi-IN',ward:WARDS[0],text:'Rajapeth area mein pichhle 10 din se streetlights band hain. Raat ko bahut dikkat hoti hai.'},wire:{lang:'en-IN',ward:WARDS[3],text:'Exposed electric transformer wire sparking heavily near Badnera Road bus stop.'},
+water_hi:{lang:'hi-IN',ward:WARDS[0],text:'राजापेठ मुख्य रोड पर पानी की पाइपलाइन फट गई है, बहुत पानी बह रहा है।'},
+waste_mr:{lang:'mr-IN',ward:WARDS[2],text:'गाडगे नगर चौकात कचरापेटी तीन दिवसांपासून भरून वाहत आहे.'}};
+const H=3600;
+let S={view:'overview',sim:0,trackId:'CT-409',cmdId:'CT-402',pts:120,reports:2,verifs:3,fakes:0,up:new Set(),rec:null,listening:false,busy:false,lastReceipt:null,
+f:{q:'',dept:'',ward:'',pri:'',st:'',sort:'new'},
+tickets:[
+{id:'CT-409',hash:'0x8a2f4c19e3b1',summary:'Deep pothole outside Camp Area Primary School gate',originalText:'Huge crater right outside Camp Area school gate; two scooters slipped today.',department:'Roads & Infrastructure',officer:'M. Kale (Public Works)',ward:WARDS[1],priority:'High',status:'Pending Verification',corroborations:6,slaTotalSec:12*H,createdAt:now()-8*H,escalated:false,strikes:0,score:31,note:'AI audit: road patch not clearly detected (31% match) and photo location is 140 m from the report. This looks suspicious — citizen verification is required before closing.',beforeLabel:'Citizen photo: 2 ft water-filled pothole at school gate',afterLabel:'Officer photo: blurry distant street shot (GPS 140 m off)',timeline:[['8h ago','Reported by voice and logged on the ledger'],['5h ago','5 neighbors tapped "+1 I See This Too" — priority raised to High'],['22m ago','Officer uploaded closure photo — AI audit flagged 31% match (suspicious)']]},
+{id:'CT-402',hash:'0x4d91c7b0a5e2',summary:'Burst drinking water pipeline flooding Rajapeth Main Road',originalText:'Main water pipeline near Rajapeth Chowk burst and clean water is flooding the road.',department:'Water Supply',officer:'Eng. V. Deshpande',ward:WARDS[0],priority:'Critical',status:'Escalated',corroborations:9,slaTotalSec:6*H,origSla:4*H,level:1,breaches:1,createdAt:now()-(4*H+610),escalated:true,strikes:0,score:null,timeline:[['4h 10m ago','Reported by voice (English) — AI routed to Water Supply (4h SLA)'],['2h 40m ago','8 nearby duplicates clustered into one hotspot'],['10m ago','SLA breached — auto-escalated to Municipal Commissioner']]},
+{id:'CT-405',hash:'0x7c3e1a9f2d88',summary:'Four streetlights out along Gadge Nagar Park lane',originalText:'Four LED streetlights near Gadge Nagar Park have been dark for 3 nights.',department:'Electricity & Streetlights',officer:'R. Gawande (Electrical)',ward:WARDS[2],priority:'High',status:'In Progress',corroborations:3,slaTotalSec:12*H,createdAt:now()-(9*H+1200),escalated:false,strikes:0,score:null,timeline:[['9h 20m ago','AI classified as High → Electricity & Streetlights (12h SLA)'],['4h 15m ago','Field repair van dispatched']]},
+{id:'CT-398',hash:'0x2b6f9d4c11a0',summary:'Overflowing community garbage bin cleared & sanitized',originalText:'Garbage bin near Badnera Road market overflowing since yesterday.',department:'Sanitation & Waste',officer:'A. Bansod (Solid Waste)',ward:WARDS[3],priority:'Medium',status:'Verified Fixed',corroborations:4,slaTotalSec:24*H,createdAt:now()-16*H,resolvedAt:now()-6*H,escalated:false,strikes:0,score:96,note:'AI photo match 96% and confirmed by 2 local citizens.',timeline:[['16h ago','AI routed to Sanitation & Waste (24h SLA)'],['7h ago','Officer uploaded clean-up photo (96% AI match)'],['6h ago','Verified fixed by local citizens — ticket closed']]}],
+ledger:[]};
+const SEED=[['0x2b6f9d4c11a0','CT-398','6h ago','Citizen-verified fixed (96% AI match) — Sanitation trust +2','emerald'],['0x4d91c7b0a5e2','CT-402','10m ago','SLA breached → auto-escalated to Municipal Commissioner','rose'],['0x8a2f4c19e3b1','CT-409','22m ago','AI photo audit flagged a suspicious officer closure (31% match) — held for citizen vote','amber']];
+const eff=()=>now()+S.sim,rem=t=>t.status==='Verified Fixed'?0:t.slaTotalSec-(eff()-t.createdAt);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function fmt(sec){const n=sec<0,a=Math.abs(Math.floor(sec));return (n?'-':'')+String(Math.floor(a/H)).padStart(2,'0')+'h '+String(Math.floor(a%H/60)).padStart(2,'0')+'m '+String(a%60).padStart(2,'0')+'s'}
+const ic=()=>{try{window.lucide&&lucide.createIcons()}catch(e){}};
+const rank=p=>p>=200?'Civic Champion':p>=100?'Street Guardian':'Ward Watcher';
+const get=id=>S.tickets.find(t=>t.id===id);
+// ---- ledger with real SHA-256 chain (browser-only demo) ----
+let chain=Promise.resolve();
+async function sha(s){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return makeHash(s)}}
+function addLedger(event,tone,ref,id,time='Just now'){if(S.notes)S.notes.unshift({id,msg:event,t:new Date().toLocaleTimeString()});const e={ref,id,time,event,tone,hash:null,ts:Date.now()};S.ledger.unshift(e);
+ chain=chain.then(async()=>{const i=S.ledger.indexOf(e);if(i<0)return;const prev=(S.ledger[i+1]&&S.ledger[i+1].hash)||'GENESIS';e.hash=await sha(prev+'|'+id+'|'+event+'|'+e.time+'|'+e.ts);if(S.view==='ledger')renderLedger()})}
+function addPts(n){S.pts+=n}
+function toast(title,msg,tone='navy'){const c={navy:'bg-navy',emer:'bg-teal2',coral:'bg-coral',amber:'bg-orange2'}[tone]||'bg-navy',el=document.createElement('div');
+ el.className=`pointer-events-auto fade rounded-xl text-white px-4 py-3 shadow-xl ${c}`;el.innerHTML=`<div class="flex justify-between gap-3"><div><p class="text-sm font-bold">${esc(title)}</p><p class="text-sm opacity-90">${esc(msg)}</p></div><button aria-label="Dismiss" class="font-bold">✕</button></div>`;
+ el.querySelector('button').onclick=()=>el.remove();$('toasts').appendChild(el);setTimeout(()=>el.remove(),4500)}
+// ---- badges ----
+const PRI={Critical:'bg-red-100 text-red-800 border-red-300',High:'bg-orange-100 text-orange-800 border-orange-300',Medium:'bg-amber-100 text-amber-800 border-amber-300'};
+const STC={'Submitted':'bg-sky-100 text-sky-800 border-sky-300','Under Review':'bg-amber-100 text-amber-800 border-amber-300','Pending Verification':'bg-orange-100 text-orange-800 border-orange-300','Escalated':'bg-coral text-white border-coral','Reopened':'bg-rose-100 text-rose-800 border-rose-300','In Progress':'bg-blue-100 text-blue-800 border-blue-200','Assigned':'bg-slate-100 text-slate-700 border-slate-300','Resolved':'bg-emerald-100 text-emerald-800 border-emerald-300','Verified Fixed':'bg-emerald-100 text-emerald-800 border-emerald-300'};
+const pri=p=>`<span class="px-2 py-0.5 rounded-full text-xs font-bold border ${PRI[p]}">${p}</span>`;
+const stp=s=>`<span class="px-2 py-0.5 rounded-full text-xs font-bold border ${STC[s]||STC.Assigned}">${esc(s==='Pending Verification'?'Awaiting Citizen Verification':s)}</span>`;
+function sla(t){const r=rem(t),o=t.status!=='Verified Fixed'&&r<=0;return `<span data-sla-id="${t.id}" class="font-mono text-sm font-bold ${t.status==='Verified Fixed'?'text-teal2':o?'text-coral blink':(r<t.slaTotalSec*.25?'text-orange2':'text-emerald-600')}">${t.status==='Verified Fixed'?'VERIFIED':(o?'OVERDUE ':'SLA ')+fmt(r)}</span>`}
+const bar=c=>({Critical:'border-l-coral',High:'border-l-orange2',Medium:'border-l-amber2'}[c]);
+// ---- AI classification ----
+function classify(text,lang,ward){let language='English',tr=text;
+ if(lang==='hi-IN'||lang==='mr-IN'||/[\u0900-\u097F]/.test(text)){if(lang==='mr-IN'||text.includes('कचरापेटी')){language='Marathi';tr=text.includes('कचरापेटी')?'Overflowing garbage bin at Gadge Nagar square for 3 days causing foul smell.':text+' (original text; no machine translation in this demo)'}else{language='Hindi';tr=/light/i.test(text)?'Streetlights have been off for 10 days in Rajapeth; it is difficult and unsafe at night.':/पाइपलाइन/.test(text)?'Water pipeline burst on Rajapeth main road causing heavy street flooding.':text+' (original text; no machine translation in this demo)'}}
+ const full=(text+' '+tr).toLowerCase();let department='Roads & Infrastructure',officer='M. Kale (Public Works)',priority='Medium',summary='Road / civic hazard reported';
+ if(/(wire|spark|transformer|electric|light|pole)/.test(full)){department='Electricity & Streetlights';officer='R. Gawande (Electrical)';priority=/(spark|live|shock|transformer)/.test(full)?'Critical':'High';summary=priority==='Critical'?'Exposed sparking electric wire hazard':'Streetlight / electrical outage'}
+ else if(/(water|pipe|pipeline|burst|पानी|पाइपलाइन)/.test(full)){department='Water Supply';officer='Eng. V. Deshpande';priority='Critical';summary='Burst drinking water pipeline flooding street'}
+ else if(/(garbage|bin|waste|कचरा)/.test(full)){department='Sanitation & Waste';officer='A. Bansod (Solid Waste)';priority='High';summary='Overflowing community garbage bin'}
+ const dup=S.tickets.find(t=>t.status!=='Verified Fixed'&&t.status!=='Pending Verification'&&t.department===department&&t.ward===ward);
+ return{language,translated:tr,department,officer,priority,slaHours:SLA[priority],summary:`${summary} (${ward.split('—')[1]?.trim()||ward})`,dup}}
+function aiRec(t){if(t.status==='Verified Fixed')return 'No action needed — closed with citizen sign-off.';if(t.status==='Pending Verification')return 'Wait for citizen verification. If rejected, re-inspect on site and upload a geotagged close-up.';if(t.status==='Escalated')return 'Overdue: dispatch a crew immediately and post a status update to affected residents.';if(t.priority==='Critical')return 'Critical hazard: secure the area first, then repair. Target the SLA with margin.';return 'Schedule a crew and upload a geotagged before/after photo when done.'}
+function checkEsc(silent){return 0;let n=0;S.tickets.forEach(t=>{if(!['Verified Fixed','Pending Verification'].includes(t.status)&&(t.level||0)<4&&rem(t)<=0){const from=LEVELS[t.level||0];t.level=(t.level||0)+1;t.escalated=true;t.status='Escalated';t.breaches=(t.breaches||0)+1;t.slaTotalSec+=Math.max(2*H,Math.round((t.origSla||t.slaTotalSec)*.5));
+ t.timeline.push(['Just now',`SLA breached by ${from} (${t.officer}). Escalated to ${LEVELS[t.level]}. New deadline ${dl(t)}. Earlier breaches stay on record.`]);addLedger(`SLA breached → escalated from ${from} to ${LEVELS[t.level]}`,'rose',t.hash,t.id);n++}});
+ if(n&&!silent)toast('SLA escalation triggered',`${n} overdue ticket${n>1?'s':''} escalated and logged.`,'coral');return n}
+// ---- rendering ----
+function renderAll(){checkEsc(true);const al=S.tickets.filter(t=>t.status==='Escalated'||t.status==='Pending Verification').length;$('bell-n').textContent=al;$('bell-n').classList.toggle('hidden',!al);
+ $('hp-rank').textContent=rank(S.pts);$('hp-pts').textContent=S.pts+' pts';
+ ({overview:renderOverview,pulse:renderPulse,tracking:renderTracking,trust:renderTrust,command:renderCommand,ledger:renderLedger,register:()=>{},home:renderHome,map:renderMap,depts:renderDepts,assistant:()=>{if(!A.started)resetChat()}})[S.view]?.();ic()}
+function renderOverview(){const T=S.tickets,open=T.filter(t=>t.status!=='Verified Fixed'),fx=T.filter(t=>t.resolvedAt),avg=fx.length?(fx.reduce((a,t)=>a+(t.resolvedAt-t.createdAt),0)/fx.length/H).toFixed(1)+'h':'—';
+ const inProg=T.filter(t=>t.status==='In Progress').length,resCnt=T.filter(t=>t.status==='Verified Fixed'||t.status==='Resolved').length,pendCnt=T.length-resCnt-inProg;const cards=[['Total Complaints',T.length,'file-text','text-electric bg-blue-50','Saved in PostgreSQL'],['Pending Complaints',Math.max(0,pendCnt),'clock','text-orange2 bg-orange-50','Awaiting action / check'],['In Progress',inProg,'wrench','text-royal bg-soft','Officers actively working'],['Resolved Complaints',resCnt,'check-circle-2','text-emer bg-emerald-50','Citizen-verified fixes'],['Critical Emergencies',open.filter(t=>t.priority==='Critical').length,'siren','text-coral bg-red-50','Need urgent action'],['Avg Resolution Time',avg,'timer','text-teal2 bg-teal-50','From closed tickets']];
+ $('stats').innerHTML=cards.map(c=>`<div class="card lift p-4"><div class="flex items-center justify-between"><span class="w-10 h-10 rounded-xl flex items-center justify-center ${c[3]}"><i data-lucide="${c[2]}" class="w-5 h-5"></i></span></div><p class="num text-3xl font-extrabold mt-3">${c[1]}</p><p class="text-sm font-semibold">${c[0]}</p><p class="text-xs text-slate-500">${c[4]}</p></div>`).join('');
+ $('recent').innerHTML=T.slice(0,4).map(t=>`<div class="py-3 flex flex-wrap items-center justify-between gap-2"><div class="min-w-0"><p class="font-semibold text-sm">${esc(t.summary)}</p><p class="text-xs text-slate-500">${t.id} · ${esc(t.ward)}</p></div><div class="flex items-center gap-2">${pri(t.priority)}${stp(t.status)}</div></div>`).join('')}
+function renderSpot(){const p=S.tickets.find(t=>t.status==='Pending Verification');
+ if(!p){$('spot').innerHTML=`<div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 flex items-center justify-between gap-3"><div class="flex items-center gap-3"><i data-lucide="check-circle-2" class="w-6 h-6 text-emerald-700"></i><div><p class="font-bold text-emerald-900">All officer closures audited</p><p class="text-sm text-emerald-800">Open the Officer Command Center to submit a new real or suspicious closure.</p></div></div><button data-go="command" class="px-3 py-2 rounded-lg bg-emerald-700 text-white text-sm font-semibold shrink-0">Try it</button></div>`;return}
+ const sus=p.score<60,gps=p.score>=60;
+ $('spot').innerHTML=`<div class="rounded-2xl border-2 ${sus?'border-orange2 bg-orange-50':'border-emerald-500 bg-emerald-50'} p-5 space-y-4 fade">
+ <div class="flex flex-wrap items-center justify-between gap-2"><span class="px-3 py-1 rounded-full text-xs font-extrabold uppercase ${sus?'bg-orange2 text-white':'bg-emerald-700 text-white'}">${sus?'⚠ Suspicious closure — please verify':'Citizen sign-off requested'}</span><span class="text-sm font-bold text-slate-600">${p.id} · ${esc(p.ward)}</span></div>
+ <h3 class="text-lg font-extrabold">${esc(p.summary)}</h3><p class="text-xs text-slate-600">Reported ${fdt(p.createdAt)} · Resolution submitted ${p.resAt?fdt(p.resAt):'earlier'} · Officer: ${esc(p.officer)}</p>
+ <div class="grid sm:grid-cols-2 gap-3"><div class="rounded-xl bg-white border border-line p-3"><p class="text-xs font-bold uppercase text-slate-500">Before repair</p>${pimg(p.proofs&&p.proofs[0],'bg-red-50','camera')}<p class="text-sm">${esc(p.beforeLabel||'Geotagged hazard photo')}</p></div>
+ <div class="rounded-xl bg-white border ${sus?'border-orange-300':'border-emerald-300'} p-3"><p class="text-xs font-bold uppercase text-slate-500">After repair (officer)</p>${pimg(p.resProof,sus?'bg-amber-50':'bg-emerald-50','scan-eye')}<p class="text-sm">${esc(p.afterLabel||'Officer repair photo')}</p></div></div>
+ <div class="grid grid-cols-2 gap-3 text-sm"><div class="rounded-xl bg-white border border-line p-3"><p class="text-xs text-slate-500 font-semibold">AI visual match (simulated demo)</p><p class="num text-2xl font-extrabold ${sus?'text-coral':'text-emer'}">${p.score}%</p></div><div class="rounded-xl bg-white border border-line p-3"><p class="text-xs text-slate-500 font-semibold">GPS check</p><p class="font-bold ${gps?'text-emer':'text-coral'} mt-1">${gps?'Location matches':'Location mismatch'}</p></div></div>
+ <p class="text-sm bg-white rounded-xl border border-line p-3"><b>AI explanation:</b> ${esc(p.note)} A low score is a warning, not proof — you decide.</p>
+ <div class="grid sm:grid-cols-3 gap-2"><button data-verify="confirm" data-id="${p.id}" class="px-3 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm">✓ Yes, problem fixed</button><button data-verify="reopen" data-id="${p.id}" class="px-3 py-3 rounded-xl bg-orange2 hover:bg-orange-600 text-white font-bold text-sm">✗ No, problem still exists</button><button data-verify="reject" data-id="${p.id}" class="px-3 py-3 rounded-xl bg-coral hover:bg-red-600 text-white font-bold text-sm">⚑ Report incorrect evidence</button></div>
+ <ul class="text-xs text-slate-600 space-y-1"><li><b>Confirm:</b> ticket closes permanently (+15 pts).</li><li><b>Reopen:</b> sent back to the officer for re-inspection, no penalty yet (+10 pts).</li><li><b>Report fake closure:</b> reopened as Critical, commissioner alerted, strike logged (+30 pts). You'll be asked to confirm.</li></ul></div>`}
+function filtered(){const f=S.f,q=f.q.toLowerCase();let l=S.tickets.filter(t=>(!q||(t.summary+t.originalText+t.id+t.department).toLowerCase().includes(q))&&(!f.dept||t.department===f.dept)&&(!f.ward||t.ward===f.ward)&&(!f.pri||t.priority===f.pri)&&(!f.st||t.status===f.st));
+ return f.sort==='urgent'?l.sort((a,b)=>(a.status==='Verified Fixed')-(b.status==='Verified Fixed')||rem(a)-rem(b)):l.sort((a,b)=>b.createdAt-a.createdAt)}
+function renderPulse(){renderSpot();const l=filtered();$('feed').innerHTML=l.length?l.map(t=>{const up=S.up.has(t.id);return `<article class="card lift p-4 border-l-4 ${bar(t.priority)} space-y-3"><div class="flex flex-wrap items-center justify-between gap-2"><div class="flex flex-wrap items-center gap-2"><span class="font-bold text-royal">${t.id}</span>${pri(t.priority)}${stp(t.status)}${t.strikes?`<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-800">Fake closure caught ×${t.strikes}</span>`:''}</div>${sla(t)}</div>
+ <div><h3 class="font-extrabold">${esc(t.summary)}</h3><p class="text-sm text-slate-600 mt-0.5">“${esc(t.originalText)}”</p><p class="text-xs font-semibold text-slate-600 mt-1">⏰ ${t.status==='Verified Fixed'?'Resolved':'Fix by '+dl(t)}${t.proofs&&t.proofs.length?' · 📷 proof attached':''}</p></div>
+ <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-line"><div class="flex flex-wrap gap-3 text-xs text-slate-500"><span class="inline-flex items-center gap-1"><i data-lucide="building-2" class="w-4 h-4"></i>${esc(t.department)}</span><span class="inline-flex items-center gap-1"><i data-lucide="map-pin" class="w-4 h-4"></i>${esc(t.ward)}</span><span class="inline-flex items-center gap-1"><i data-lucide="users" class="w-4 h-4"></i>${t.corroborations} citizens</span></div>
+ ${t.status==='Verified Fixed'?'<span class="text-sm font-semibold text-teal2">✓ Verified by residents</span>':`<button data-upvote="${t.id}" class="px-4 py-2 rounded-lg text-sm font-bold border transition ${up?'bg-emerald-50 border-emerald-300 text-emerald-800':'bg-soft border-indigo-200 text-royal hover:bg-indigo-100'}">${up?'✓ Verified nearby':'+1 I see this too'} (${t.corroborations})</button>`}</div></article>`}).join(''):'<div class="card p-8 text-center text-slate-500">No complaints match these filters.</div>'}
+function steps(t){const i={Assigned:1,'In Progress':2,Escalated:2,'Pending Verification':3,'Verified Fixed':4}[t.status]??1,L=['Reported','Routed','Being fixed','Citizen check','Closed'];
+ return `<div class="flex items-center gap-1 my-4">${L.map((s,k)=>`<div class="flex-1 text-center"><div class="h-2 rounded-full ${k<=i?(t.status==='Escalated'&&k===2?'bg-coral':'bg-emer'):'bg-line'}"></div><p class="text-xs mt-1 ${k<=i?'font-bold':'text-slate-400'}">${s}</p></div>`).join('')}</div>`}
+const tl=t=>`<div class="space-y-3 border-l-2 border-line pl-4 ml-1">${t.timeline.map(e=>`<div><p class="text-sm font-medium">${esc(e[1])}</p><p class="text-xs text-slate-400">${esc(e[0])}</p></div>`).join('')}</div>`;
+const STEPS=[['Reported','You told us the problem'],['Sent to office','Right department & officer'],['Work started','Crew is fixing it'],['Your check','Confirm the proof'],['Closed','Problem solved']];
+const MSG={'Assigned':['📨','Your complaint has reached the {d}.','Officer {o} has been assigned and will start work before the deadline.','bg-blue-50 border-blue-200'],'In Progress':['🛠️','The department has started working on your issue.','Next: the officer uploads photo proof when the work is done.','bg-blue-50 border-blue-200'],'Pending Verification':['📸','The officer says the work is done and uploaded proof.','Next: please check the proof and confirm. The complaint closes only if you agree.','bg-orange-50 border-orange-300'],'Escalated':['🚨','Your complaint is taking longer than expected. It has been escalated to the Municipal Commissioner.','Next: a senior officer must act and upload proof of the fix.','bg-red-50 border-red-300'],'Verified Fixed':['✅','Your complaint is resolved and confirmed by citizens.','Nothing more to do. The full history stays saved.','bg-emerald-50 border-emerald-300']};
+function renderTracking(){
+ const tq=(($('trk-search')&&$('trk-search').value)||'').trim().toLowerCase();
+ const ts=(($('trk-status-filter')&&$('trk-status-filter').value)||'').trim();
+ const tList=S.tickets.filter(t=>(!tq||(t.id+' '+(t.complaintId||'')+' '+t.summary+' '+t.ward+' '+t.department).toLowerCase().includes(tq))&&(!ts||t.status===ts));
+ $('trk-list').innerHTML=tList.length?tList.map(t=>`<button data-track="${t.id}" class="card lift w-full text-left p-4 ${t.id===S.trackId?'ring-2 ring-electric':''}"><div class="flex items-center justify-between gap-2"><span class="font-mono font-bold text-royal">${esc(t.complaintId||t.id)}</span>${stp(t.status)}</div><p class="font-semibold text-sm mt-1">${esc(t.summary)}</p><p class="text-xs text-slate-500">${esc(t.department)} · ${esc(t.ward)} · Registered ${fdt(t.createdAt)}</p></button>`).join(''):'<div class="card p-6 text-center text-sm text-slate-500">No complaints match your search.</div>';
+ const t=get(S.trackId)||S.tickets[0],i={Assigned:1,'In Progress':2,Escalated:2,'Pending Verification':3,'Verified Fixed':4}[t.status]??1,m=MSG[t.status]||MSG.Assigned,r=rem(t),done=t.status==='Verified Fixed',over=!done&&r<=0,used=done?100:Math.min(100,Math.max(0,Math.round((t.slaTotalSec-r)/t.slaTotalSec*100))),fill=x=>x.replace('{d}',t.department).replace('{o}',t.officer);
+ $('trk-detail').innerHTML=`<div class="space-y-5"><div class="flex flex-wrap items-center justify-between gap-2"><span class="font-bold text-royal">${t.id}</span><div class="flex gap-2">${pri(t.priority)}${stp(t.status)}</div></div>
+ <h2 class="text-lg font-extrabold">${esc(t.summary)}</h2>
+ <div class="rounded-xl border-2 p-4 ${m[3]}"><p class="text-lg font-extrabold">${m[0]} ${esc(fill(m[1]))}</p><p class="text-sm mt-1">${esc(fill(m[2]))}</p>${t.status==='Pending Verification'?'<button data-go="pulse" class="mt-3 px-4 py-2.5 rounded-xl bg-electric text-white font-bold text-sm">Check proof &amp; confirm</button>':''}</div>
+ <div class="rounded-xl bg-canvas border border-line p-4"><div class="flex flex-wrap items-center justify-between gap-2"><div><p class="text-xs font-bold uppercase text-slate-500">Deadline to fix</p><p class="font-extrabold">${done?'Resolved':dl(t)}</p><p class="text-xs text-slate-500">${t.priority} priority → ${Math.round(t.slaTotalSec/H)} hours allowed</p></div><div class="text-right"><p class="text-xs font-bold uppercase text-slate-500">${done?'Status':over?'Overdue by':'Time left'}</p>${sla(t)}</div></div><div class="h-3 bg-line rounded-full overflow-hidden mt-3" role="progressbar" aria-valuenow="${used}" aria-valuemin="0" aria-valuemax="100" aria-label="Deadline time used"><div class="h-full transition-all ${done?'bg-emer':used>80||over?'bg-coral':'bg-electric'}" style="width:${used}%"></div></div><p class="text-xs text-slate-500 mt-1">${used}% of the allowed time used${over?' — escalated to a senior officer':''}</p></div>
+ <div class="grid grid-cols-5 gap-1">${STEPS.map((x,k)=>{const dn=done||k<i,cur=!done&&k===i;return `<div class="text-center"><div class="mx-auto w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm ${dn?'bg-emer text-white':cur?(t.status==='Escalated'?'bg-coral text-white':'bg-electric text-white'):'bg-line text-slate-500'}">${dn?'✓':k+1}</div><p class="text-xs font-bold mt-1 ${cur?'text-electric':''}">${x[0]}</p><p class="text-xs text-slate-500 hidden sm:block">${x[1]}</p></div>`}).join('')}</div>
+ <div class="grid sm:grid-cols-2 gap-3"><div class="rounded-xl border border-line p-3"><p class="text-xs font-bold uppercase text-slate-500">Your proof (before)</p>${pimg(t.proofs&&t.proofs[0],'bg-red-50','camera')}</div><div class="rounded-xl border border-line p-3"><p class="text-xs font-bold uppercase text-slate-500">Officer's proof (after)</p>${pimg(t.resProof,'bg-emerald-50','scan-eye')}${t.resNotes?`<p class="text-sm">“${esc(t.resNotes)}”</p>`:''}</div></div>
+ ${officerCard(t)}
+ <div><h3 class="font-bold text-sm mb-2">What happened so far</h3>${tl(t)}</div></div>`}
+function stats(){return DEPTS.map(name=>{const l=S.tickets.filter(t=>t.department===name),v=l.filter(t=>t.status==='Verified Fixed').length,e=l.filter(t=>t.escalated).length,s=l.reduce((a,t)=>a+t.strikes,0);let sc=Math.max(25,Math.min(99,92-e*18-s*22+v*4));return{name,total:l.length,v,e,s,sc,g:sc>=90?'A':sc>=80?'B+':sc>=70?'B':sc>=55?'C':'D'}})}
+const CH={};function mk(id,type,data,opt){if(CH[id]){CH[id].data=data;CH[id].update();return}CH[id]=new Chart($(id),{type,data,options:Object.assign({responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10}}}},opt||{})})}
+function renderTrust(){const st=stats(),avg=Math.round(st.reduce((a,d)=>a+d.sc,0)/4),g=avg>=90?'A':avg>=80?'B+':avg>=70?'B':avg>=55?'C':'D',T=S.tickets,n=T.length||1,fx=T.filter(t=>t.resolvedAt);
+ $('city-score').textContent=avg+' / 100';$('city-grade').textContent=g;
+ const k=[['SLA compliance',Math.round(100-T.filter(t=>t.escalated).length/n*100)+'%'],['Verified resolutions',Math.round(T.filter(t=>t.status==='Verified Fixed').length/n*100)+'%'],['Fake-closure incidents',T.reduce((a,t)=>a+t.strikes,0)],['Avg resolution time',fx.length?(fx.reduce((a,t)=>a+t.resolvedAt-t.createdAt,0)/fx.length/H).toFixed(1)+'h':'—']];
+ $('kpis').innerHTML=k.map(x=>`<div class="card p-4"><p class="text-xs font-semibold text-slate-500">${x[0]}</p><p class="num text-2xl font-extrabold text-royal">${x[1]}</p></div>`).join('');
+ $('dept-grid').innerHTML=st.map(d=>`<div class="card lift p-4 space-y-2"><div class="flex justify-between gap-2"><h3 class="text-sm font-extrabold">${esc(d.name)}</h3><span class="w-10 h-10 rounded-xl flex items-center justify-center font-extrabold text-white shrink-0 ${d.sc>=80?'bg-emer':d.sc>=65?'bg-orange2':'bg-coral'}">${d.g}</span></div><div class="h-2 bg-line rounded-full overflow-hidden"><div class="h-full ${d.sc>=80?'bg-emer':d.sc>=65?'bg-orange2':'bg-coral'} transition-all" style="width:${d.sc}%"></div></div><div class="text-sm text-slate-600 space-y-0.5"><div class="flex justify-between"><span>Score</span><b>${d.sc}/100</b></div><div class="flex justify-between"><span>SLA escalations</span><b class="${d.e?'text-coral':'text-emer'}">${d.e}</b></div><div class="flex justify-between"><span>Fake-closure strikes</span><b class="${d.s?'text-coral':'text-emer'}">${d.s}</b></div></div></div>`).join('');
+ renderOff();if(!window.Chart)return;const lb=['Water','Roads','Electric','Sanitation'];
+ mk('ch-bar','bar',{labels:lb,datasets:[{label:'Verified fixed',data:st.map(d=>d.v),backgroundColor:'#10B981',borderRadius:4},{label:'SLA escalated',data:st.map(d=>d.e),backgroundColor:'#F59E0B',borderRadius:4},{label:'Fake-closure strikes',data:st.map(d=>d.s),backgroundColor:'#EF4444',borderRadius:4}]},{scales:{y:{beginAtZero:true,ticks:{stepSize:1}},x:{grid:{display:false}}}});
+ const sc=['Assigned','In Progress','Pending Verification','Escalated','Verified Fixed'];
+ mk('ch-donut','doughnut',{labels:sc,datasets:[{data:sc.map(s=>T.filter(t=>t.status===s).length),backgroundColor:['#94A3B8','#2F6BFF','#F59A23','#EF4444','#10B981']}]});
+ mk('ch-line','line',{labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],datasets:[{label:'Resolved per day (demo)',data:[3,5,4,6,5,7,6],borderColor:'#2F6BFF',backgroundColor:'rgba(47,107,255,.12)',fill:true,tension:.35},{label:'Reported per day (demo)',data:[5,6,7,6,8,6,7],borderColor:'#0D9488',tension:.35}]},{scales:{y:{beginAtZero:true}}})}
+function renderCommand(){const op=S.tickets.filter(t=>t.status!=='Verified Fixed'&&(t.priority==='Critical'||t.status==='Escalated'));
+ $('cmd-alert').innerHTML=op.length?`<div class="rounded-xl bg-red-50 border border-red-200 p-3 flex items-center gap-3"><i data-lucide="siren" class="w-5 h-5 text-coral"></i><p class="text-sm font-semibold text-red-900">${op.length} critical/escalated ticket${op.length>1?'s':''}: ${op.map(t=>t.id).join(', ')}</p></div>`:'';
+ $('cmd-q').innerHTML=S.tickets.map(t=>`<div data-cmd-select="${t.id}" tabindex="0" role="button" class="cursor-pointer card lift p-4 border-l-4 ${bar(t.priority)} ${t.id===S.cmdId?'ring-2 ring-electric':''}"><div class="flex flex-wrap items-center justify-between gap-2"><div class="flex flex-wrap items-center gap-2"><span class="font-bold text-royal">${t.id}</span>${pri(t.priority)}${stp(t.status)}</div>${sla(t)}</div><h3 class="font-bold text-sm mt-2">${esc(t.summary)}</h3><p class="text-xs text-slate-500">${esc(t.department)} · ${esc(t.ward)} · ${t.corroborations} reports</p></div>`).join('');
+ const t=get(S.cmdId)||S.tickets[0],esch=t.timeline.filter(e=>/escalat|SLA|FAKE/i.test(e[1]));
+ $('cmd-i').innerHTML=`<div class="space-y-4"><div class="flex justify-between"><span class="font-bold text-royal">${t.id}</span>${stp(t.status)}</div><h3 class="font-extrabold">${esc(t.summary)}</h3><p class="text-sm font-semibold">⏰ Fix by ${dl(t)} · ${sla(t)}</p><p class="text-sm italic bg-canvas border border-line rounded-xl p-3">“${esc(t.originalText)}”</p>
+ <label class="block text-xs font-bold uppercase text-slate-500">Department assignment<select data-assign="${t.id}" class="mt-1 w-full border border-line rounded-lg px-2 py-2 text-sm font-normal normal-case">${DEPTS.map(d=>`<option ${d===t.department?'selected':''}>${d}</option>`).join('')}</select></label>
+ <div class="rounded-xl bg-soft border border-indigo-200 p-3 text-sm"><b class="text-royal">AI recommendation:</b> ${aiRec(t)}</div>
+ ${actions(t)}
+ <p class="text-sm"><b>Citizen verification:</b> ${t.status==='Pending Verification'?'Waiting for residents (Neighborhood Pulse)':t.status==='Verified Fixed'?'Confirmed':'Not yet requested'}</p>
+ ${esch.length?`<div><p class="text-xs font-bold uppercase text-slate-500 mb-1">Escalation history</p><ul class="text-sm list-disc pl-5">${esch.map(e=>`<li>${esc(e[1])} <span class="text-xs text-slate-400">(${esc(e[0])})</span></li>`).join('')}</ul></div>`:''}
+ <div><p class="text-xs font-bold uppercase text-slate-500 mb-2">Lifecycle timeline</p>${tl(t)}</div></div>`}
+function renderLedger(){const d={emerald:'bg-emer',rose:'bg-coral',amber:'bg-orange2'};$('ledger').innerHTML=S.ledger.map((e,i)=>`<div class="relative card p-4 fade"><span class="absolute -left-[22px] top-5 w-3 h-3 rounded-full ring-4 ring-canvas ${d[e.tone]||'bg-emer'}"></span><div class="flex flex-wrap justify-between gap-2 text-xs text-slate-500"><span class="font-bold text-royal">${e.id}</span><span>${esc(e.time)}</span></div><p class="font-semibold text-sm mt-1">${esc(e.event)}</p><p class="font-mono text-xs text-slate-500 mt-2 break-all">SHA-256: ${e.hash?e.hash.slice(0,32)+'…':'computing…'}</p><p class="text-xs mt-1 ${e.hash?'text-teal2':'text-slate-400'} font-semibold">${e.hash?'✓ Hash computed &amp; chained in browser (demo)':'Hashing…'} · ref ${esc(e.ref)}</p></div>`).join('')}
+// ---- navigation ----
+const TITLES=Object.fromEntries(NAV.map(n=>[n[0],n[1]]));
+function go(v){let sc=0;if(v==='register'){v='home';sc=1}S.view=v;document.querySelectorAll('.view').forEach(s=>{const on=s.id==='v-'+v;s.classList.toggle('hidden',!on);if(on){s.classList.remove('fade');void s.offsetWidth;s.classList.add('fade')}});
+ $('page-title').textContent=TITLES[v];$('nav').innerHTML=NAV.map(n=>`<button data-go="${n[0]}" class="nav-b ${n[0]===v?'on':''}" ${n[0]===v?'aria-current="page"':''}><i data-lucide="${n[2]}" class="w-5 h-5"></i>${n[1]}</button>`).join('');
+ closeMenu();renderAll();scrollTo(0,0);if(sc)setTimeout(()=>$('home-reg').scrollIntoView({behavior:'smooth'}),80)}
+const openMenu=()=>{$('sidebar').classList.remove('-translate-x-full');$('overlay').classList.remove('hidden')},closeMenu=()=>{$('sidebar').classList.add('-translate-x-full');$('overlay').classList.add('hidden')};
+$('btn-menu').onclick=openMenu;$('overlay').onclick=closeMenu;$('btn-bell').onclick=()=>{const n=$('notif');n.classList.toggle('hidden');n.innerHTML='<p class="font-bold text-sm mb-2">Notifications (in-app)</p>'+(S.notes.length?S.notes.slice(0,15).map(x=>`<div class="py-2 border-t border-line text-sm"><b class="text-royal">${esc(x.id)}</b> ${esc(x.msg)}<br><span class="text-xs text-slate-400">${esc(x.t)}</span></div>`).join(''):'<p class="text-sm text-slate-500">Nothing yet. Actions on complaints appear here.</p>')};
+// ---- intake ----
+function setSample(s){$('in-lang').value=s.lang;$('in-ward').value=s.ward;$('hdr-ward').value=s.ward}
+function mic(on){$('btn-mic').classList.toggle('ring-p',on);$('waves').classList.toggle('hidden',!on);$('waves').classList.toggle('flex',on);$('mic-hint').textContent=on?'Listening… speak now':'Tap the microphone and describe the problem'}
+function voiceSim(){const s=SAMPLES.wire;setSample(s);const inp=$('in-text');inp.value='';mic(true);const w=s.text.split(' ');let i=0;const t=setInterval(()=>{inp.value+=(i?' ':'')+w[i++];if(i>=w.length){clearInterval(t);mic(false);toast('Voice transcribed','Ready to route and log your complaint.','emer')}},90)}
+$('btn-demo').onclick=voiceSim;
+$('btn-mic').onclick=()=>{if(S.listening&&S.rec){S.rec.stop();return}
+ const inp=$('in-text'),base=inp.value.trim();
+ const r=voiceStart({lang:$('in-lang').value,onStart:()=>{S.listening=true;mic(true)},onText:t=>{inp.value=(base?base+' ':'')+t},
+  onEnd:t=>{S.listening=false;S.rec=null;mic(false);if(t)toast('Voice transcribed','Check the text, then press Submit.','emer')}});
+ if(r)S.rec=r};
+document.querySelectorAll('.smp').forEach(b=>b.onclick=()=>{const s=SAMPLES[b.dataset.sample];setSample(s);$('in-text').value=s.text;toast('Sample ready','Press “Submit with AI” to continue.')});
+$('btn-submit').onclick=()=>{if(S.busy)return;if(!S.photos.length){toast('Photo required','Please add at least one photo of the problem first.','coral');$('cam-card').scrollIntoView({behavior:'smooth'});return}const text=[$('in-title').value.trim(),$('in-text').value.trim(),$('in-cat').value].filter(Boolean).join('. ');if(!text){toast('Please describe the problem','Speak, type, or try a quick sample.','amber');$('in-text').focus();return}
+ S.busy=true;$('proc').classList.remove('hidden');const m=['Translating your complaint…','Finding the right department…','Checking for duplicate reports…','Locking your SLA deadline…'];let i=0;$('proc-t').textContent=m[0];
+ const iv=setInterval(()=>{$('proc-t').textContent=m[++i%m.length]},450);setTimeout(()=>{clearInterval(iv);$('proc').classList.add('hidden');S.busy=false;submit(text)},1800)};
+async function submit(text){const lang=$('in-lang').value,ward=$('in-ward').value,ai=classify(text,lang,ward);let R;
+ if(ai.dup){const d=ai.dup;if(!(window.CivicSetuAPI&&await window.CivicSetuAPI.corroborate(d.id)))return;d.timeline.push(['Just now',`AI clustered duplicate ${ai.language} report (+1 neighbor boost)`]);addLedger(`Corroborated by neighbor (${ai.language}) → ${d.corroborations} reports`,'emerald',d.hash,d.id);addPts(15);S.verifs++;
+  R={dup:true,id:d.id,summary:d.summary,department:d.department,priority:d.priority,deadline:new Date(Date.now()+Math.max(0,rem(d))*1000),ref:d.hash,note:`Matched an existing report in your ward (${d.corroborations} citizens now). +15 Civic Points.`};
+  toast('Duplicate clustered',`Boosted ${d.id} (+15 pts)`,'emer')}
+ else{
+  if(!window.CivicSetuAPI){toast('Backend required','Cannot generate unique Complaint ID without backend API.','coral');return}
+  const photosCopy=S.photos.slice();
+  const baseTimeline=[['Just now',`Submitted (${ai.language}) and saved to Supabase PostgreSQL`],['Just now',`AI routed to ${ai.department} (${ai.priority} · ${ai.slaHours}h SLA)`]];
+  if(photosCopy.length)baseTimeline.push(['Just now','Original photo evidence uploaded ('+photosCopy.length+', SHA-256 '+photosCopy[0].hash.slice(0,10)+'…)']);
+  let saved;
+  try{
+    saved=await window.CivicSetuAPI.registerComplaint({
+      summary:ai.summary,originalText:text,department:ai.department,officer:ai.officer,ward,priority:ai.priority,status:'Assigned',
+      slaTotalSec:ai.slaHours*H,createdAt:eff(),timeline:baseTimeline,proofs:photosCopy,gps:S.gps||null
+    });
+  }catch(err){
+    toast('Registration failed (Database Error)',err.message||'Could not save complaint to Supabase.','coral');
+    return;
+  }
+  const id=saved.complaintId,tk=saved.ticket;
+  S.tickets.unshift(tk);
+  S.cmdId=S.trackId=id;S.reports++;addPts(25);
+  R={id,summary:ai.summary,department:ai.department,priority:ai.priority,deadline:new Date(Date.now()+ai.slaHours*H*1000),ref:tk.hash,note:'Saved to Supabase PostgreSQL · +25 Civic Points.'};
+  toast('Complaint registered!',`Unique ID ${id} saved to database (+25 pts)`,'emer');
+ }
+ R.lang=ai.language;R.tr=ai.translated;R.proof=S.photos.length+' photo(s), original kept';S.lastReceipt=R;
+ if(ai.dup){const tk=get(R.id);if(tk&&S.photos.length){tk.proofs=(tk.proofs||[]).concat(S.photos)}}
+ S.photos=[];if($('in-title'))$('in-title').value='';renderPhotos();$('in-text').value='';receipt();renderAll();return R}
+function receipt(){const r=S.lastReceipt;if(!r)return;const row=(a,b)=>`<div class="flex justify-between gap-3 py-2 border-b border-line text-sm"><span class="text-slate-500">${a}</span><span class="font-semibold text-right">${b}</span></div>`;
+ $('receipt').innerHTML=`<div class="card p-6 fade border-2 border-emerald-300"><div class="flex flex-col items-center text-center"><svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#D1FAE5" stroke="#10B981" stroke-width="3"/><path class="chk" d="M20 33l8 8 16-17" fill="none" stroke="#059669" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><h2 class="text-xl font-extrabold text-emerald-800 mt-2">${r.dup?'ADDED TO EXISTING COMPLAINT':'COMPLAINT REGISTERED SUCCESSFULLY!'}</h2><p class="text-sm text-slate-600 mt-1">${esc(r.note)}</p>
+ <div class="mt-4 w-full max-w-md rounded-2xl bg-soft border-2 border-electric/30 p-4"><p class="text-xs font-bold uppercase tracking-wider text-slate-500">Your Complaint ID</p><div class="flex items-center justify-center gap-3 mt-1"><span class="font-mono text-2xl sm:text-3xl font-extrabold text-royal tracking-wide">${esc(r.id)}</span><button type="button" onclick="window.CivicSetuAPI&&window.CivicSetuAPI.copyComplaintId('${esc(r.id)}')" class="px-3 py-1.5 rounded-lg bg-electric hover:bg-blue-700 text-white text-xs font-bold">Copy ID</button></div></div></div>
+ ${r.priority==='Critical'?'<div class="mt-4 rounded-xl bg-red-50 border-2 border-red-300 p-3 text-sm text-red-900"><b>⚠ Safety first:</b> stay away from the hazard and warn others. If anyone is in danger call <a class="font-bold underline" href="tel:112">112</a>. Never touch fallen or sparking wires.</div>':''}<div class="mt-4">${row('Complaint ID',`<span class="font-mono font-bold text-royal">${esc(r.id)}</span>`)}${row('What we understood',esc(r.summary))}${row(`Translated (${r.lang})`,esc(r.tr))}${row('Department',esc(r.department))}${row('Priority',pri(r.priority))}${row('Fix-by deadline (officer must resolve)',r.deadline.toLocaleString([],{dateStyle:'medium',timeStyle:'short'}))}${row('Proof of complaint',esc(r.proof||'None added'))}${row('Verification status','Waiting for repair — neighbors will confirm')}${row('Ledger reference',`<span class="font-mono">${esc(r.ref)}</span>`)}</div>
+ <div class="flex flex-wrap gap-2 mt-4"><button data-track="${esc(r.id)}" class="px-4 py-2.5 rounded-xl bg-electric text-white font-bold text-sm">Track this complaint</button><button data-go="pulse" class="px-4 py-2.5 rounded-xl border border-line font-semibold text-sm">See neighborhood feed</button></div></div>`}
+// ---- delegated actions ----
+document.addEventListener('click',e=>{const q=s=>e.target.closest(s);let b;
+ if(b=q('[data-go]'))return go(b.dataset.go);
+ if(b=q('[data-track]')){S.trackId=b.dataset.track;if(S.view!=='tracking')go('tracking');else renderAll();return}
+ if(b=q('[data-cmd-select]')){S.cmdId=b.dataset.cmdSelect;return renderAll()}
+ if(b=q('[data-upvote]')){const id=b.dataset.upvote,t=get(id);if(S.up.has(id)){toast('Already verified','You already confirmed this issue.');return}S.up.add(id);t.corroborations++;addPts(10);S.verifs++;t.timeline.push(['Just now',`Neighbor corroborated (${t.corroborations} citizens)`]);toast('+1 recorded (+10 pts)',`Thanks — ${t.id} now has more visibility.`,'emer');renderAll();const nb=document.querySelector(`[data-upvote="${id}"]`);nb&&nb.classList.add('pop');return}
+ if(b=q('[data-verify]')){const t=get(b.dataset.id),a=b.dataset.verify;if(!t)return;
+  if(a==='confirm'){t.status='Verified Fixed';t.resolvedAt=eff();t.timeline.push(['Just now','Citizen confirmed the repair — ticket closed']);addLedger('Verified fixed by local citizen — department trust boosted','emerald',t.hash,t.id);addPts(15);S.verifs++;toast('Fix verified!',`+15 pts. ${t.id} is closed.`,'emer')}
+  else if(a==='reopen'){const why=prompt('Why is the problem still there? (required)');if(!why||!why.trim())return;t.reopens=(t.reopens||0)+1;(t.resHistory=t.resHistory||[]).push({proofs:t.resProofs,notes:t.resNotes,at:t.resAt});t.resProof=null;t.resProofs=null;if(S.photos.length){t.proofs=(t.proofs||[]).concat(S.photos);S.photos=[];renderPhotos()}t.status='In Progress';t.timeline.push(['Just now','Citizen says the problem still exists: '+why.trim()+' — returned to officer']);addLedger('Closure not accepted by citizen — complaint reopened for re-inspection','amber',t.hash,t.id);addPts(10);toast('Complaint reopened',`${t.id} sent back for re-inspection (+10 pts).`,'amber')}
+  else{if(!confirm('Report this closure as fake? The complaint will be reopened as Critical, the commissioner alerted and a strike logged against the department. This cannot be undone.'))return;t.status='Escalated';t.priority='Critical';t.escalated=true;t.strikes++;t.timeline.push(['Just now','Fake closure reported by citizen — reopened as Critical, commissioner alerted']);addLedger(`Fake closure reported — ticket reopened, strike logged against ${t.department}`,'rose',t.hash,t.id);addPts(30);S.fakes++;toast('Fake closure reported',`${t.id} reopened as Critical (+30 pts).`,'coral')}
+  return renderAll()}
+ if(b=q('[data-cmd-action]')){const t=get(b.dataset.id);if(!t)return;const rp=S.resProof;if(!rp||rp.id!==t.id){toast('Upload resolution proof first','Add a photo of the completed work, then submit.','amber');return}
+  t.status='Pending Verification';t.resProof=rp.proof;t.resNotes=(($('res-notes')||{}).value||'').trim();S.resProof=null;if(t.resNotes)t.timeline.push(['Just now','Officer notes: '+t.resNotes]);const real=b.dataset.cmdAction==='real';t.score=real?95:28;
+  t.note=real?'AI audit passed: 95% repair match and GPS verified. Ready for citizen sign-off.':'AI audit warning: no physical repair clearly detected (28% match). Flagged as suspicious for citizen review.';
+  t.beforeLabel='Citizen photo: reported hazard';t.afterLabel=real?'Officer photo: clear repaired site (GPS match)':'Officer photo: unrelated/blurry (GPS mismatch)';
+  t.timeline.push(['Just now',real?'Officer uploaded repair photo (95% AI match) — sent for citizen sign-off':'Officer uploaded suspicious photo (28% AI match) — held for citizen audit']);
+  addLedger(real?'Repair uploaded (95% AI match) — awaiting citizen confirmation':'Suspicious closure photo flagged by AI (28% match)',real?'emerald':'amber',t.hash,t.id);toast(real?'Sent for citizen sign-off':'AI flagged suspicious closure','Open Neighborhood Pulse to review.',real?'emer':'amber');return renderAll()}});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-cmd-select]')){e.preventDefault();e.target.click()}});
+document.addEventListener('change',e=>{const a=e.target.dataset.assign;if(a){const t=get(a);t.department=e.target.value;t.timeline.push(['Just now',`Reassigned to ${t.department}`]);addLedger(`Reassigned to ${t.department}`,'amber',t.hash,t.id);toast('Reassigned',`${t.id} → ${t.department}`);renderAll()}});
+// filters
+[['f-q','q'],['f-dept','dept'],['f-ward','ward'],['f-pri','pri'],['f-st','st'],['f-sort','sort']].forEach(([id,k])=>$(id).addEventListener(id==='f-q'?'input':'change',e=>{S.f[k]=e.target.value;renderPulse();ic()}));
+const wo=(a,all)=>(all?`<option value="">${all}</option>`:'')+a.map(x=>`<option>${x}</option>`).join('');
+$('f-dept').innerHTML=wo(DEPTS,'All departments');$('f-ward').innerHTML=wo(WARDS,'All wards');$('in-ward').innerHTML=wo(WARDS);$('hdr-ward').innerHTML=wo(WARDS);
+$('hdr-ward').onchange=e=>{$('in-ward').value=e.target.value};
+// time warp
+const warp=h=>{S.sim+=h*H;const c=checkEsc(false);if(!c)toast(`Clock +${h} hours`,'Simulated time passed across active SLA timers.','amber');renderAll()};$('w2').onclick=()=>warp(2);$('w6').onclick=()=>warp(6);
+// settings
+$('s-lang').onchange=e=>{$('in-lang').value=e.target.value;toast('Default language set',e.target.selectedOptions[0].text)};
+$('s-big').onchange=e=>{document.documentElement.style.fontSize=e.target.checked?'18px':''};
+$('s-calm').onchange=e=>document.body.classList.toggle('calm',e.target.checked);
+$('s-reset').onclick=()=>{if(confirm('Reset all demo data and reload?'))location.reload()};
+// ticker
+setInterval(()=>{if(checkEsc(false)){renderAll();return}document.querySelectorAll('[data-sla-id]').forEach(el=>{const t=get(el.dataset.slaId);if(!t||t.status==='Verified Fixed')return;const r=rem(t);el.textContent=(r<=0?'OVERDUE ':'SLA ')+fmt(r)})},1000);
+// init
+SEED.slice().reverse().forEach(s=>addLedger(s[3],s[4],s[0],s[1],s[2]));
+// seed order: oldest first -> reverse of SEED (SEED is newest-first), so re-add oldest first
+S.ledger=[];chain=Promise.resolve();[...SEED].reverse().forEach(s=>addLedger(s[3],s[4],s[0],s[1],s[2]));
+// ================= v2: Amravati citizen experience =================
+S.drafts=(()=>{try{return JSON.parse(localStorage.getItem('ct_drafts')||'[]')}catch(e){return[]}})();S.review=[];S.mapCat='';S.mk=null;
+const I18N={'en-IN':{tag:'Your Voice. Our Intelligence. Accountable Governance.',title:`What's happening in your community?`,hint:'Tap and speak',type:'Type your problem',track:'Track a complaint',recent:'Issues near you',how:'How it works',emerg:'Emergency numbers',access:'Accessibility'},
+'hi-IN':{tag:'आपकी आवाज़। हमारी बुद्धिमत्ता। जवाबदेह शासन।',title:'आपके समुदाय में क्या हो रहा है?',hint:'टैप करें और बोलें',type:'अपनी समस्या लिखें',track:'शिकायत ट्रैक करें',recent:'आपके पास की समस्याएँ',how:'यह कैसे काम करता है',emerg:'आपातकालीन नंबर',access:'सुगमता'},
+'mr-IN':{tag:'तुमचा आवाज. आमची बुद्धिमत्ता. जबाबदार प्रशासन.',title:'तुमच्या परिसरात काय घडत आहे?',hint:'टॅप करा आणि बोला',type:'तुमची समस्या लिहा',track:'तक्रार ट्रॅक करा',recent:'तुमच्या जवळच्या समस्या',how:'हे कसे काम करते',emerg:'आपत्कालीन क्रमांक',access:'सुलभता'}};
+const tr_=k=>(I18N[$('ui-lang').value]||I18N['en-IN'])[k]||I18N['en-IN'][k];
+function applyI18n(){document.querySelectorAll('[data-i]').forEach(e=>e.textContent=tr_(e.dataset.i));$('in-lang').value=$('ui-lang').value}
+$('ui-lang').onchange=()=>{applyI18n();toast('Language changed',$('ui-lang').selectedOptions[0].text+' (draft translations — need native-speaker review)')};
+function renderHome(){const T=S.tickets,open=T.filter(t=>t.status!=='Verified Fixed');
+ if(!$('orb-bars').children.length)$('orb-bars').innerHTML=Array(12).fill(`<span class='w-1 rounded bg-orange2' style='height:6px'></span>`).join('');
+ applyI18n();
+ $('h-recent').innerHTML=T.slice(0,3).map(t=>`<button data-go='pulse' class='w-full text-left py-3 flex flex-wrap items-center justify-between gap-2'><span><b class='text-sm'>${esc(t.summary)}</b><br><span class='text-xs text-slate-500'>${esc(t.ward)}</span></span>${stp(t.status)}</button>`).join('');
+ $('h-stats').innerHTML=[[T.length,'complaints registered'],[T.length-open.length,'verified fixed by citizens'],[T.reduce((a,t)=>a+t.corroborations,0),'citizen reports & supports']].map(x=>`<div class='flex items-baseline gap-3'><span class='num text-2xl font-extrabold text-royal'>${x[0]}</span><span class='text-sm text-slate-600'>${x[1]}</span></div>`).join('')}
+// ---- real voice input (shared) ----
+function voiceErrMsg(c){return({'not-allowed':'Microphone permission is blocked. Click the lock icon in the address bar, allow Microphone, and try again. (Voice needs https:// or localhost, and may be blocked inside preview frames.)','service-not-allowed':'Microphone permission is blocked. Allow Microphone for this site and try again.','no-speech':'I did not hear anything. Tap the mic and speak a little closer.','audio-capture':'No microphone was found on this device.','network':'Speech recognition needs an internet connection.','language-not-supported':'This language is not supported for voice here. Try English or type your message.'})[c]||('Voice input stopped ('+c+'). Please try again or type.')}
+function voiceStart(o){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){toast('Voice typing not supported','Please open this page in Chrome or Edge, or type your message.','amber');return null}
+ let fin='';try{const r=new SR();r.lang=o.lang||'en-IN';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
+  r.onstart=()=>o.onStart&&o.onStart();
+  r.onresult=e=>{let it='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=t+' ';else it+=t}o.onText&&o.onText((fin+it).trim())};
+  r.onerror=e=>{if(e.error!=='aborted')toast('Microphone problem',voiceErrMsg(e.error),'amber')};
+  r.onend=()=>o.onEnd&&o.onEnd(fin.trim());
+  r.start();return r}catch(e){toast('Could not start microphone','Please type your message.','amber');return null}}
+// speech helper
+function speak(t){try{const u=new SpeechSynthesisUtterance(t);u.lang=$('ui-lang').value;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+// voice orb with live audio level
+let au={};
+function orbStop(){au.on=false;try{au.r&&au.r.stop();au.st&&au.st.getTracks().forEach(t=>t.stop());au.ac&&au.ac.close()}catch(e){}
+ $('orb').style.transform='';$('orb').classList.remove('ring-p');$('orb-hint').textContent=tr_('hint');[...$('orb-bars').children].forEach(b=>b.style.height='6px');$('orb-confirm').classList.remove('hidden')}
+function orbDemo(){const s=SAMPLES.light_hi.text.split(' ');let i=0;$('orb-text').value='';$('orb').classList.add('ring-p');const t=setInterval(()=>{$('orb-text').value+=(i?' ':'')+s[i++];if(i>=s.length){clearInterval(t);orbStop()}},110);$('orb-confirm').classList.remove('hidden')}
+$('orb').onclick=()=>{if(au.on){orbStop();return}
+ const txt=$('orb-text');txt.value='';
+ const r=voiceStart({lang:$('ui-lang').value,onText:t=>{txt.value=t;$('orb-confirm').classList.remove('hidden')},
+  onEnd:()=>{if(au.on)orbStop();$('orb-confirm').classList.remove('hidden')}});
+ if(!r){$('orb-confirm').classList.remove('hidden');txt.focus();return}
+ au.r=r;au.on=true;$('orb').classList.add('ring-p');$('orb-hint').textContent='Listening… tap again to stop';
+ const bars=[...$('orb-bars').children];clearInterval(au.pt);au.pt=setInterval(()=>{if(!au.on){clearInterval(au.pt);return}bars.forEach(b=>b.style.height=(6+Math.random()*30)+'px')},130)};
+$('orb-go').onclick=()=>{const t=$('orb-text').value.trim();if(!t){toast('Nothing to send','Please say or type your problem first.','amber');return}go('assistant');resetChat();userSay(t);$('orb-confirm').classList.add('hidden')};
+// accessibility
+$('acc-big').onclick=()=>{const b=document.documentElement.style.fontSize==='18px';document.documentElement.style.fontSize=b?'':'18px';$('s-big').checked=!b};
+$('acc-hc').onclick=()=>{const on=document.documentElement.style.filter==='';document.documentElement.style.filter=on?'contrast(1.3)':''};
+$('acc-tts').onclick=()=>{A.speak=!A.speak;$('acc-tts').textContent='🔊 Read AI replies aloud: '+(A.speak?'On':'Off')};
+// ---- conversational assistant (rule-based demo AI) ----
+const LOC=[['rajapeth',0],['राजापेठ',0],['camp',1],['कॅम्प',1],['gadge',2],['गाडगे',2],['badnera',3],['बडनेरा',3]];
+const CATS=[['light',/(light|electric|wire|spark|transformer|बिजली|लाइट|दिवे|वीज)/i],['water',/(water|pipe|leak|पानी|पाइप|पाणी)/i],['garbage',/(garbage|waste|कचरा|कचरापेटी|bin\b)/i],['road',/(road|pothole|सड़क|गड्ढ|रस्ता|खड्डा)/i],['drain',/(drain|sewer|नाली|गटर)/i]];
+let A={started:false,msgs:[],ctx:null,speak:false};
+function resetChat(){A.started=true;A.msgs=[];A.ctx=null;$('chat-confirm').innerHTML='';$('chat-receipt').innerHTML='';say('ai','Namaste! 🙏 Tell me what is wrong in your area. You can speak or type in English, Hindi or Marathi.')}
+function say(w,t){A.msgs.push([w,t]);renderChat();if(w==='ai'&&A.speak)speak(t)}
+function renderChat(){$('chat').innerHTML=A.msgs.map((m,i)=>`<div class='flex ${m[0]==='me'?'justify-end':''}'><div class='max-w-[88%] rounded-2xl px-4 py-2.5 ${m[0]==='me'?'bg-electric text-white':'bg-soft text-slate-800'}'>${esc(m[1])}${m[0]==='ai'?` <button data-speak='${i}' aria-label='Read aloud' class='ml-1'>🔊</button>`:''}</div></div>`).join('');$('chat').scrollTop=1e5}
+function userSay(t){t=t.trim();if(!t)return;if(!A.started)resetChat();say('me',t);if(!A.ctx)A.ctx={text:[],loc:null,asked:{}};const c=A.ctx;c.text.push(t);const all=c.text.join(' ');
+ const L=LOC.find(l=>all.toLowerCase().includes(l[0]));if(L)c.loc=WARDS[L[1]];const cat=(CATS.find(x=>x[1].test(all))||[])[0];
+ setTimeout(()=>{
+  if(!cat){if(!c.asked.cat){c.asked.cat=1;say('ai','I want to send this to the right office. Is it about roads, water, electricity/streetlights, garbage or drainage?')}else review(all);return}
+  if(cat==='drain'){review(all,'Drainage routing is not configured in this demo');return}
+  if(!c.loc){if(!c.asked.loc){c.asked.loc=1;say('ai','Thank you. Which area is this in, so I can find the responsible authority? (Rajapeth, Camp, Gadge Nagar or Badnera Road)')}else review(all,'I could not match the area to a known jurisdiction');return}
+  if(cat==='light'&&!c.asked.sev){c.asked.sev=1;say('ai','I understand. Are the streetlights completely off, or are some still working?');return}
+  confirmCard()},500)}
+function review(text,why){S.review.push({text,why:why||'AI was not confident about the department',time:new Date().toLocaleTimeString()});say('ai',(why||'I am not sure which department handles this')+'. To avoid sending it to the wrong office, I placed it in the human review queue for a staff member to route.');addLedger('Complaint sent to human review queue (AI uncertain)','amber','—','REVIEW');A.ctx=null;toast('Sent to human review','See Departments & Rules → Human review queue.','amber')}
+function confirmCard(){const c=A.ctx,text=c.text.join(' '),lang=/[\u0900-\u097F]/.test(text)?(/(आहे|नाही|दिवस)/.test(text)?'mr-IN':'hi-IN'):/(mein|hain|nahi|pichhle|raat|din se)/i.test(text)?'hi-IN':'en-IN';c.lang=lang;
+ const ai=classify(text,lang,c.loc),m=text.match(/(\d+)\s*(din|day|days|दिन|दिवस)/i),why=[`${ai.department} rule: default ${ai.priority}`];if(m)why.push(`Unresolved for about ${m[1]} days`);if(ai.dup)why.push(`${ai.dup.corroborations} neighbors already reported a similar issue (${ai.dup.id})`);if(ai.priority==='Critical')why.push('Possible safety risk');
+ say('ai','Thank you, I have understood your problem. Please check the summary and confirm.');
+ const row=(a,b)=>`<div class='flex justify-between gap-3 py-2 border-b border-line text-sm'><span class='text-slate-500'>${a}</span><span class='font-semibold text-right'>${b}</span></div>`;
+ $('chat-confirm').innerHTML=`<div class='rounded-xl border-2 border-electric p-4 fade'><h3 class='font-extrabold mb-1'>Please review your complaint</h3>${row('Summary',esc(ai.summary))}${ai.language!=='English'?row('Translated ('+ai.language+')',esc(ai.translated)):''}${row('Department',esc(ai.department))}${row('Location',esc(c.loc))}${row('Priority',pri(ai.priority))}<p class='text-xs text-slate-600 mt-1'>Why: ${why.map(esc).join(' · ')}</p>${row('Expected response',ai.slaHours+' hours <span class="text-xs text-slate-400">(demo-configured)</span>')}${ai.dup?`<p class='text-sm mt-2 bg-amber-50 border border-amber-200 rounded-lg p-2'>This looks like an existing issue. Your report will be linked to ${ai.dup.id}.</p>`:''}
+ <label class='block text-sm font-semibold mt-3'>Add a photo of the problem (required, max 5 MB)<input id='c-file' type='file' accept='image/*,video/*,audio/*,application/pdf' class='mt-1 block w-full text-sm'></label>
+ <div class='flex flex-wrap gap-2 mt-3'><button id='c-submit' class='px-5 py-3 rounded-xl bg-emer text-white font-bold'>Submit complaint</button><button id='c-edit' class='px-4 py-3 rounded-xl border border-line font-semibold'>Edit / add details</button></div></div>`}
+async function doSubmit(t,lang,ward,fname){$('in-lang').value=lang;$('in-ward').value=ward;const r=await submit(t);if(!r)return;$('chat-receipt').innerHTML=$('receipt').innerHTML;$('chat-confirm').innerHTML='';say('ai','Your complaint has been successfully registered in the database. ID: '+r.id+'. You can track it any time.');A.ctx=null;ic()}
+function saveDraft(d){S.drafts.push(d);try{localStorage.setItem('ct_drafts',JSON.stringify(S.drafts))}catch(e){}}
+window.addEventListener('online',()=>{const d=S.drafts.splice(0);try{localStorage.removeItem('ct_drafts')}catch(e){}d.forEach(x=>doSubmit(x.t,x.lang,x.ward,''));if(d.length)toast('Back online',d.length+' saved complaint(s) submitted.','emer')});
+document.addEventListener('click',e=>{const q=s=>e.target.closest(s);let b;
+ if(q('#c-submit')){if(!S.photos.length){toast('Photo required','Add a photo of the problem (use the camera button on Home).','coral');return}const c=A.ctx,f=$('c-file').files[0];if(f&&(f.size>5e6||!/^(image|video|audio)\/|application\/pdf/.test(f.type))){toast('File not accepted','Use a photo, short video, audio or PDF under 5 MB.','coral');return}
+  const t=c.text.join(' ');if(!navigator.onLine){saveDraft({t,lang:c.lang,ward:c.loc});say('ai','You are offline. I saved your complaint on this device and will submit it automatically when internet returns.');$('chat-confirm').innerHTML='';A.ctx=null;return}doSubmit(t,c.lang,c.loc,f?f.name:'')}
+ if(q('#c-edit')){$('chat-confirm').innerHTML='';say('ai','Sure — what would you like to add or change?');$('c-in').focus()}
+ if(b=q('[data-speak]'))speak(A.msgs[b.dataset.speak][1]);
+ if(b=q('[data-mk]')){S.mk=b.dataset.mk;renderMap();ic()}
+ if(b=q('[data-mcat]')){S.mapCat=b.dataset.mcat;renderMap();ic()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-mk]'))e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))});
+const send=()=>{const v=$('c-in').value;$('c-in').value='';userSay(v)};
+$('c-send').onclick=send;$('c-in').addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+$('c-reset').onclick=resetChat;$('c-demo').onclick=()=>{resetChat();userSay(SAMPLES.light_hi.text)};$('c-vague').onclick=()=>{resetChat();userSay('Something is wrong near my house');setTimeout(()=>userSay('It is a big problem'),1200)};
+var cmic=null;$('c-mic').onclick=()=>{if(cmic){cmic.stop();return}
+ const btn=$('c-mic'),inp=$('c-in');
+ cmic=voiceStart({lang:$('ui-lang').value,onStart:()=>{btn.classList.add('ring-p');toast('Listening…','Speak now.')},onText:t=>{inp.value=t},
+  onEnd:t=>{cmic=null;btn.classList.remove('ring-p');const v=(t||inp.value).trim();if(v){inp.value='';userSay(v)}}})};
+// ---- civic map (schematic SVG; real tiles are blocked on hosted pages) ----
+const POS=[[300,165],[455,250],[160,255],[320,335]],OFF=[[-24,-16],[24,-12],[2,26],[-26,22],[28,24]];
+const mcol=t=>t.status==='Verified Fixed'?'#10B981':t.priority==='Critical'?'#EF4444':t.priority==='High'?'#F59A23':'#F5B53D';
+$('map-heat').onchange=()=>renderMap();
+function renderMap(){const open=S.tickets.filter(t=>t.status!=='Verified Fixed'),cnt=WARDS.map(w=>open.filter(t=>t.ward===w).length),mx=Math.max(...cnt),top=mx?WARDS[cnt.indexOf(mx)].split('—')[1].trim():'—',L=S.tickets.filter(t=>!S.mapCat||t.department===S.mapCat),heat=$('map-heat').checked;
+ $('map-stats').innerHTML=[['Total',S.tickets.length],['Unresolved',open.length],['Resolved',S.tickets.length-open.length],['High priority open',open.filter(t=>t.priority!=='Medium').length],['Most affected',top]].map(x=>`<div class='rounded-xl bg-soft p-3'><p class='text-xs font-semibold text-slate-500'>${x[0]}</p><p class='num text-xl font-extrabold text-royal'>${x[1]}</p></div>`).join('');
+ $('map-filters').innerHTML=['',...DEPTS].map(d=>`<button data-mcat='${esc(d)}' class='px-3 py-1.5 rounded-full text-sm font-semibold border ${S.mapCat===d?'bg-electric text-white border-electric':'bg-white border-line'}'>${d||'All issues'}</button>`).join('');
+ let svg=`<defs><radialGradient id='hg'><stop offset='0' stop-color='#EF4444' stop-opacity='.55'/><stop offset='1' stop-color='#EF4444' stop-opacity='0'/></radialGradient></defs><rect width='600' height='420' fill='#EAF3FE'/><path d='M0 215 Q300 110 600 235' stroke='#fff' stroke-width='12' fill='none'/><path d='M310 0 Q290 200 340 420' stroke='#fff' stroke-width='12' fill='none'/><path d='M0 330 Q200 300 420 400' stroke='#fff' stroke-width='8' fill='none'/>`;
+ WARDS.forEach((w,i)=>{svg+=`<circle cx='${POS[i][0]}' cy='${POS[i][1]}' r='72' fill='#fff' fill-opacity='.55' stroke='#CFE0F7'/>`;if(heat&&cnt[i])svg+=`<circle cx='${POS[i][0]}' cy='${POS[i][1]}' r='${40+cnt[i]*16}' fill='url(#hg)'/>`;svg+=`<text x='${POS[i][0]}' y='${POS[i][1]+58}' text-anchor='middle' font-size='13' font-weight='700' fill='#1F2A44'>${w.split('—')[1].trim()}</text>`});
+ L.forEach(t=>{const i=WARDS.indexOf(t.ward),k=S.tickets.filter(x=>x.ward===t.ward).indexOf(t),x=POS[i][0]+OFF[k%5][0],y=POS[i][1]+OFF[k%5][1];svg+=`<g tabindex='0' role='button' aria-label='${esc(t.summary)}' data-mk='${t.id}' style='cursor:pointer'><circle cx='${x}' cy='${y}' r='${S.mk===t.id?15:11}' fill='${mcol(t)}' stroke='#fff' stroke-width='3'/></g>`});
+ $('map-svg').innerHTML=svg;renderReal(L,cnt,heat);
+ const t=get(S.mk);$('map-panel').innerHTML=t?`<div class='space-y-3 fade'><div class='flex gap-2 flex-wrap'>${pri(t.priority)}${stp(t.status)}</div><h3 class='font-extrabold'>${esc(t.summary)}</h3><p class='text-sm'>${esc(t.department)} · ${esc(t.ward)}</p><p class='text-sm'><b>${t.corroborations}</b> citizens affected · ${sla(t)}</p>${t.status!=='Verified Fixed'?`<button data-upvote='${t.id}' class='px-4 py-2 rounded-lg bg-soft text-royal font-bold text-sm'>+1 I see this too</button>`:''}<p class='text-xs text-slate-500'>Public view only: names, contact details and private evidence are never shown.</p></div>`:`<p class='text-sm text-slate-500'>Tap a marker to see the public details.</p>`;
+ const ins=[];WARDS.forEach(w=>DEPTS.forEach(d=>{const n=open.filter(x=>x.ward===w&&x.department===d).length;if(n>=2)ins.push(`${n} open ${d} complaints in ${w.split('—')[1].trim()} — possible recurring problem (low confidence).`)}));
+ $('map-ins').innerHTML=ins.length?ins.map(x=>`<p>⚠ ${esc(x)}</p>`).join(''):'<p class="text-slate-500">Not enough complaint history to make predictions yet.</p>'}
+// ---- departments & rules ----
+const DIR=[{n:'Electricity & Streetlights',cat:'Streetlights, outages, exposed wires',o:'R. Gawande (Electrical)',esc:'Executive Engineer → Municipal Commissioner'},{n:'Water Supply',cat:'Leaks, burst pipes, no supply',o:'Eng. V. Deshpande',esc:'Water Works Head → Municipal Commissioner'},{n:'Roads & Infrastructure',cat:'Potholes, damaged roads',o:'M. Kale (Public Works)',esc:'City Engineer → Municipal Commissioner'},{n:'Sanitation & Waste',cat:'Garbage collection, overflowing bins',o:'A. Bansod (Solid Waste)',esc:'Sanitation Inspector → Municipal Commissioner'}];
+function renderDepts(){$('dir').innerHTML=DIR.map(d=>`<div class='card p-4 space-y-1'><h3 class='font-extrabold'>${d.n}</h3><p class='text-sm text-slate-600'>Service area: Amravati municipal area (demo)</p><p class='text-sm'>Handles: ${d.cat}</p><p class='text-sm'>Officer: ${d.o}</p><p class='text-sm'>Escalates to: ${d.esc}</p><p class='text-xs text-slate-400'>Contact: demo placeholder, not a real office</p></div>`).join('');
+ $('sla-rules').innerHTML=['Critical','High','Medium'].map(p=>`<label class='text-sm font-semibold'>${p} (hours)<input type='number' min='1' max='720' data-sla='${p}' value='${SLA[p]}' class='mt-1 w-full border border-line rounded-lg px-3 py-2 font-normal'></label>`).join('')+`<label class='text-sm font-semibold'>Max photo (MB)<input type='number' min='1' max='25' data-maxmb value='${CFG.maxMB}' class='mt-1 w-full border border-line rounded-lg px-3 py-2 font-normal'></label>`;
+ $('review-q').innerHTML=S.review.length?S.review.map(r=>`<div class='py-2 text-sm'><b>${esc(r.why)}</b><br><span class='text-slate-600'>“${esc(r.text)}”</span> <span class='text-xs text-slate-400'>${esc(r.time)}</span></div>`).join(''):`<p class='text-sm text-slate-500'>Empty. Try a vague complaint in the AI Assistant.</p>`}
+document.addEventListener('change',e=>{const p=e.target.dataset.sla;if(!p)return;const v=parseInt(e.target.value,10);if(!(v>=1&&v<=720)){toast('Invalid value','Enter hours between 1 and 720.','coral');e.target.value=SLA[p];return}SLA[p]=v;toast('Rule saved',`${p} complaints now get ${v} hours (new complaints only).`,'emer')});
+
+// ---- real map (Leaflet + OpenStreetMap tiles; approximate demo coordinates) ----
+const GEO=[[20.9345,77.7590],[20.9450,77.7690],[20.9510,77.7440],[20.9170,77.7490]],GOFF=[[.0016,-.0018],[.0014,.0019],[-.0019,0],[-.0014,-.0020],[-.0004,.0026]];
+S.mapMode='real';let LM=null,LG=null,tileOk=false,tileErr=0;
+const setMode=m=>{S.mapMode=m;renderMap();ic()};
+$('mt-real').onclick=()=>setMode('real');$('mt-sch').onclick=()=>setMode('sch');
+function renderReal(list,cnt,heat){
+ [['mt-real','real'],['mt-sch','sch']].forEach(([id,m])=>$(id).className='px-3 py-1.5 rounded-lg text-sm font-semibold border '+(S.mapMode===m?'bg-electric text-white border-electric':'bg-white border-line'));
+ $('osm-link').href='https://www.openstreetmap.org/?mlat=20.9374&mlon=77.7796#map=13/20.9374/77.7796';
+ if(S.mapMode==='real'&&!window.L){$('map-note').textContent='Map library did not load — showing schematic.';S.mapMode='sch'}
+ $('map-real').classList.toggle('hidden',S.mapMode!=='real');$('map-svg').classList.toggle('hidden',S.mapMode==='real');
+ if(S.mapMode!=='real')return;
+ if(!LM){LM=L.map('map-real').setView([20.9374,77.7796],13);
+  const tl = L.tileLayer('https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=cb1_5uey_1_ae00d20a5ba6b105471a0654', { maxZoom: 19, attribution: '© OpenStreetMap contributors © CARTO' }).addTo(LM);
+  tl.on('tileload',()=>{tileOk=true});tl.on('tileerror',()=>{tileErr++;if(tileErr===6&&!tileOk){LM.removeLayer(tl);L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,attribution:'Tiles © Esri'}).addTo(LM)}});LG=L.layerGroup().addTo(LM);
+  setTimeout(()=>{if(!tileOk&&tileErr>0&&S.mapMode==='real'){$('map-note').textContent='Map tiles are blocked or offline here, so the schematic is shown. Open the saved HTML file on your device for the real map.';S.mapMode='sch';renderMap()}},5000)}
+ LG.clearLayers();
+ WARDS.forEach((w,i)=>{if(heat&&cnt[i])L.circle(GEO[i],{radius:250+cnt[i]*130,color:'#EF4444',weight:0,fillOpacity:.22,interactive:false}).addTo(LG)});
+ list.forEach(t=>{const i=WARDS.indexOf(t.ward),k=S.tickets.filter(x=>x.ward===t.ward).indexOf(t),o=GOFF[k%5];
+  L.circleMarker([GEO[i][0]+o[0],GEO[i][1]+o[1]],{radius:S.mk===t.id?14:10,fillColor:mcol(t),color:'#fff',weight:3,fillOpacity:1}).bindTooltip(t.id+' · '+t.summary).on('click',()=>{S.mk=t.id;renderMap();ic()}).addTo(LG)});
+ setTimeout(()=>LM&&LM.invalidateSize(),60)}
+// ---- proofs & deadlines ----
+const dl=t=>new Date((t.createdAt+t.slaTotalSec-S.sim)*1000).toLocaleString([],{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+const pimg=(p,bg,icn)=>p&&p.url?`<img src="${p.url}" alt="Proof photo" class="h-32 w-full object-cover rounded-lg my-2">`:`<div class="h-20 rounded-lg ${bg} flex flex-col items-center justify-center my-2 text-xs text-slate-500 text-center px-2"><i data-lucide="${icn}" class="w-7 h-7"></i>${p?esc(p.name):'No photo added'}</div>`;
+async function readProof(f){if(!/^image\/(jpeg|png|webp)$/.test(f.type))throw new Error('Only JPG, PNG or WEBP photos are accepted ('+f.name+').');if(f.size>CFG.maxMB*1e6)throw new Error(f.name+' is larger than '+CFG.maxMB+' MB.');
+ const buf=await f.arrayBuffer(),hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',buf))].map(x=>x.toString(16).padStart(2,'0')).join('');
+ const url=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});
+ return{name:f.name,type:f.type,url,hash,at:Date.now(),gps:S.gps||null}}
+document.addEventListener('change',async e=>{const el=e.target;if(el.hasAttribute&&el.hasAttribute('data-maxmb')){const v=parseInt(el.value,10);if(!(v>=1&&v<=25)){el.value=CFG.maxMB;toast('Invalid size','Enter 1 to 25 MB.','coral');return}CFG.maxMB=v;document.querySelectorAll('.max-mb').forEach(x=>x.textContent=v);toast('Rule saved','Max photo size: '+v+' MB','emer');return}
+ if(!['in-proof','c-file','res-file','cam-in','gal-in','res-cam'].includes(el.id)||!el.files.length)return;
+ for(const f of [...el.files]){try{const pf=await readProof(f);if(el.id.startsWith('res-'))(S.resPhotos=S.resPhotos&&S.resPhotos.id===S.cmdId?S.resPhotos:{id:S.cmdId,list:[]}).list.push(pf);else S.photos.push(pf)}catch(err){toast('Photo not accepted',err.message,'coral')}}
+ el.value='';if(el.id.startsWith('res-'))renderCommand();else{renderPhotos();if(S.photos.length)toast('Photo added','Add more, or continue to the form.','emer')}ic()});
+// ---- v3: camera-first, assignment, officer workflow, escalation levels ----
+const CFG={maxMB:5},LEVELS=['Field Officer','Department Supervisor','Ward Officer','Senior Department Officer','Municipal Grievance Authority'];
+const OFF_DIR={'Electricity & Streetlights':{name:'R. Gawande',id:'DEMO-EL-01',des:'Junior Engineer (Electrical)'},'Water Supply':{name:'V. Deshpande',id:'DEMO-WS-02',des:'Assistant Engineer (Water)'},'Roads & Infrastructure':{name:'M. Kale',id:'DEMO-PW-03',des:'Section Engineer (Roads)'},'Sanitation & Waste':{name:'A. Bansod',id:'DEMO-SN-04',des:'Sanitary Inspector'}};
+S.photos=[];S.notes=[];S.gps=null;S.resPhotos=null;S.resNotesTxt='';
+S.tickets.forEach(t=>{t.origSla=t.slaTotalSec;t.level=0;if(t.status!=='Assigned'){t.accepted=true;t.started=true}});
+{const c2=get('CT-402');c2.level=1;c2.breaches=1;c2.slaTotalSec=6*H}
+const fdt=x=>new Date((x-S.sim)*1000).toLocaleString([],{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+function renderPhotos(){const h=S.photos.map((p,i)=>`<div class="relative"><img src="${p.url}" alt="Complaint photo ${i+1}" class="h-20 w-20 object-cover rounded-lg border border-line"><button type="button" data-rmphoto="${i}" aria-label="Remove photo ${i+1}" class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-coral text-white text-xs font-bold">✕</button></div>`).join('');
+ ['cam-prev','form-photos'].forEach(id=>{if($(id))$(id).innerHTML=h||(id==='form-photos'?'<p class="text-sm text-coral font-semibold">No photo yet — a photo is required.</p>':'')});if($('in-when'))$('in-when').textContent=new Date().toLocaleString();const n=S.photos.length;$('cam-count').textContent=n;$('cam-count').classList.toggle('hidden',!n);$('cam-go').classList.toggle('opacity-50',!n)}
+$('cam-btn').onclick=()=>$('cam-sheet').classList.toggle('hidden');
+$('cam-go').onclick=()=>{if(!S.photos.length){toast('Photo required','Take or upload at least one photo first.','coral');return}go('register')};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rmphoto]');if(b){S.photos.splice(+b.dataset.rmphoto,1);renderPhotos()}});
+$('btn-gps').onclick=()=>{if(!navigator.geolocation){toast('GPS not available','Choose your ward instead.','amber');return}$('gps-out').textContent='Finding location…';navigator.geolocation.getCurrentPosition(p=>{S.gps={lat:+p.coords.latitude.toFixed(5),lng:+p.coords.longitude.toFixed(5),acc:Math.round(p.coords.accuracy)};$('gps-out').textContent=`${S.gps.lat}, ${S.gps.lng} (±${S.gps.acc} m)`},()=>{$('gps-out').textContent='Permission denied — location not shared'},{timeout:10000})};
+function officerCard(t){const o=OFF_DIR[t.department]||{name:t.officer,id:'DEMO',des:'Officer'};
+ return `<div class="rounded-xl border border-line p-3"><div class="flex gap-3"><div class="w-12 h-12 rounded-full bg-soft text-royal font-extrabold flex items-center justify-center shrink-0">${esc(o.name.replace(/[^A-Z]/g,'').slice(0,2))}</div><div class="text-sm"><p class="font-extrabold">${esc(o.name)} <span class="text-xs bg-amber-100 text-amber-800 rounded-full px-2 py-0.5">DEMO account</span></p><p>${esc(o.des)} · ID ${o.id}</p><p>${esc(t.department)} · ${esc(t.ward)}</p><p class="text-xs text-slate-500">Assigned ${fdt(t.assignedAt||t.createdAt)} · ${t.id}${t.gps?' · GPS shared':''}</p></div></div>
+ <p class="text-xs font-bold uppercase text-slate-500 mt-3">Who is responsible now</p><div class="flex flex-wrap gap-1 mt-1">${LEVELS.map((l,k)=>`<span class="text-xs px-2 py-1 rounded-full border ${k===(t.level||0)?'bg-electric text-white border-electric font-bold':k<(t.level||0)?'bg-red-50 text-red-700 border-red-200 line-through':'bg-white text-slate-500 border-line'}">${k+1}. ${l}</span>`).join('')}</div>${t.breaches?`<p class="text-xs text-red-700 mt-1">${t.breaches} missed deadline(s) recorded — they are never erased.</p>`:''}</div>`}
+function actions(t){if(t.status==='Verified Fixed')return '<div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-sm font-semibold text-emerald-900 text-center">Verified &amp; closed by citizens</div>';
+ if(t.status==='Pending Verification')return '<div class="rounded-xl bg-orange-50 border border-orange-200 p-3 text-sm font-semibold">Awaiting citizen verification. Officers cannot close this complaint.</div>';
+ const b=(a,c,x,d)=>`<button data-act="${a}" data-id="${t.id}" ${d?'disabled':''} class="w-full py-2.5 rounded-xl text-white text-sm font-bold ${d?'bg-slate-300':c}">${x}</button>`,rl=S.resPhotos&&S.resPhotos.id===t.id?S.resPhotos.list:[];
+ return `<div class="space-y-2">${b('accept','bg-electric','1. Accept complaint',t.accepted)}${b('start','bg-teal2','2. Start working',!t.accepted||t.started)}
+ <div class="rounded-xl border border-line p-3 space-y-2"><p class="text-xs font-bold uppercase text-slate-500">3. Upload proof of resolution (required)</p><div class="flex gap-2"><label class="flex-1 text-center cursor-pointer py-2 rounded-lg bg-soft text-royal text-sm font-bold">📷 Camera<input id="res-cam" type="file" accept="image/*" capture="environment" class="hidden"></label><label class="flex-1 text-center cursor-pointer py-2 rounded-lg bg-soft text-royal text-sm font-bold">🖼 Gallery<input id="res-file" type="file" accept="image/jpeg,image/png,image/webp" multiple class="hidden"></label></div>
+ <div class="flex flex-wrap gap-2">${rl.map(p=>`<img src="${p.url}" alt="Resolution proof" class="h-16 rounded">`).join('')||'<span class="text-xs text-slate-500">At least one after-repair photo is needed.</span>'}</div>${rl.length?`<button data-act="retake" data-id="${t.id}" class="text-xs font-semibold text-coral">Remove photos &amp; retake</button>`:''}
+ <textarea id="res-notes" rows="2" aria-label="Resolution description" placeholder="Resolution description (required)" class="w-full border border-line rounded-lg p-2 text-sm">${esc(S.resNotesTxt||'')}</textarea>
+ <label class="flex items-center gap-2 text-xs"><input id="res-bad" type="checkbox">Demo: simulate an unrelated photo (AI warning)</label>${b('resolve','bg-emer','4. Mark as resolved',!t.started)}</div>
+ ${t.extReq?`<div class="rounded-xl bg-orange-50 border border-orange-200 p-3 text-sm">Extension requested: <b>${t.extReq.hours}h</b> — “${esc(t.extReq.reason)}”${b('ext_ok','bg-orange2','Approve (demo supervisor)')}</div>`:b('ext','bg-orange2','Request additional time')}</div>`}
+document.addEventListener('input',e=>{if(e.target.id==='res-notes')S.resNotesTxt=e.target.value});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const t=get(b.dataset.id),a=b.dataset.act;if(!t)return;
+ if(a==='accept'){t.accepted=true;t.timeline.push(['Just now','Officer '+t.officer+' accepted the complaint']);addLedger('Officer accepted the complaint','emerald',t.hash,t.id)}
+ else if(a==='start'){t.started=true;if(t.status==='Assigned')t.status='In Progress';t.timeline.push(['Just now','Work started']);addLedger('Work started','emerald',t.hash,t.id)}
+ else if(a==='retake')S.resPhotos=null;
+ else if(a==='resolve'){const rl=S.resPhotos&&S.resPhotos.id===t.id?S.resPhotos.list:[],n=(S.resNotesTxt||'').trim();
+  if(!rl.length){toast('Proof photo required','Upload an after-repair photo before resolving.','amber');return}
+  if(n.length<5){toast('Description required','Write a short resolution description.','amber');return}
+  const bad=($('res-bad')||{}).checked;t.status='Pending Verification';t.resProofs=rl;t.resProof=rl[0];t.resNotes=n;t.resAt=eff();t.score=bad?28:72+(rl[0].hash.charCodeAt(0)%24);
+  t.note=bad?'AI demo (simulated): the resolution photo does not clearly match the original, so it may be unrelated. A human check is needed.':'AI demo (simulated, not real image analysis): the photo looks broadly consistent with the issue being addressed. This is supporting evidence only; the citizen decides.';
+  t.beforeLabel='Citizen photo(s): '+((t.proofs||[]).length||'none');t.afterLabel='Officer photo uploaded '+fdt(t.resAt);S.resPhotos=null;S.resNotesTxt='';
+  t.timeline.push(['Just now','Resolution proof uploaded ('+rl.length+' photo) — awaiting citizen verification. Notes: '+n]);addLedger('Resolution proof uploaded — awaiting citizen verification','amber',t.hash,t.id);toast('Sent to citizen','Status: Awaiting Citizen Verification','emer')}
+ else if(a==='ext'){const why=prompt('Reason for extra time (required):');if(!why||!why.trim())return;const h=parseInt(prompt('Extra hours? (1-72)','6'),10);if(!(h>=1&&h<=72)){toast('Invalid hours','Enter 1 to 72.','coral');return}t.extReq={hours:h,reason:why.trim()};t.timeline.push(['Just now',`Officer requested +${h}h: ${why.trim()}`]);addLedger(`Extension +${h}h requested — awaiting supervisor approval`,'amber',t.hash,t.id)}
+ else if(a==='ext_ok'){const r=t.extReq;if(!r)return;t.slaTotalSec+=r.hours*H;t.timeline.push(['Just now',`+${r.hours}h approved by Department Supervisor (demo). Reason: ${r.reason}`]);addLedger(`+${r.hours}h approved by Department Supervisor (demo): ${r.reason}`,'emerald',t.hash,t.id);t.extReq=null}
+ renderAll()});
+function renderOff(){$('off-tbl').innerHTML=`<thead><tr class="text-left text-xs text-slate-500"><th>Officer</th><th>Assigned</th><th>Resolved</th><th>On-time</th><th>Avg time</th><th>Overdue</th><th>Reopened</th><th>Escalations</th></tr></thead><tbody>${DEPTS.map(d=>{const l=S.tickets.filter(t=>t.department===d),v=l.filter(t=>t.status==='Verified Fixed'),ot=v.filter(t=>!t.breaches).length,od=l.filter(t=>t.status!=='Verified Fixed'&&rem(t)<=0).length,fx=v.filter(t=>t.resolvedAt),avg=fx.length?(fx.reduce((a,t)=>a+t.resolvedAt-t.createdAt,0)/fx.length/H).toFixed(1)+'h':'—';
+ return `<tr class="border-t border-line"><td class="py-2">${OFF_DIR[d].name}<br><span class="text-xs text-slate-400">${d} · demo</span></td><td>${l.length}</td><td>${v.length}</td><td>${v.length?Math.round(ot/v.length*100)+'%':'—'}</td><td>${avg}</td><td>${od}</td><td>${l.reduce((a,t)=>a+(t.reopens||0),0)}</td><td>${l.reduce((a,t)=>a+(t.breaches||0),0)}</td></tr>`}).join('')}</tbody>`}
+renderPhotos();
+// ---- v4: interactive home blocks + app-wide Hindi/Marathi ----
+let camStream=null;
+async function camLive(){try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});const v=$('cam-video');v.srcObject=camStream;v.classList.remove('hidden');$('cam-live-btns').classList.remove('hidden')}catch(e){toast('Camera not available','Please upload from the gallery instead.','amber');$('gal-in').click()}}
+function camStop(){camStream&&camStream.getTracks().forEach(t=>t.stop());camStream=null;$('cam-video').classList.add('hidden');$('cam-live-btns').classList.add('hidden')}
+$('cam-take').addEventListener('click',e=>{if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&!/Android|iPhone|iPad|Mobi/i.test(navigator.userAgent)){e.preventDefault();camLive()}});
+$('cam-snap').onclick=()=>{const v=$('cam-video');if(!v.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);c.toBlob(async b=>{try{S.photos.push(await readProof(new File([b],'camera-'+Date.now()+'.jpg',{type:'image/jpeg'})));renderPhotos();toast('Photo added','Retake with ✕, or continue.','emer')}catch(err){toast('Photo not accepted',err.message,'coral')}camStop()},'image/jpeg',.92)};
+$('cam-close').onclick=camStop;
+$('orb-form').onclick=()=>{const t=$('orb-text').value.trim();if(!t){toast('Nothing to send','Please say or type your problem first.','amber');return}$('in-text').value=t;$('in-lang').value=$('ui-lang').value;go('register');toast('Added to form','Now add a photo and submit.','emer')};
+// translation layer: dictionary + DOM walker, so every screen (including re-rendered ones) follows the chosen language
+const DICT=`Home|मुख्य पृष्ठ|मुख्यपृष्ठ
+AI Assistant|एआई सहायक|एआय सहाय्यक
+Overview|सारांश|आढावा
+Neighborhood Pulse|मोहल्ले की स्थिति|परिसरातील घडामोडी
+Civic Map|नागरिक नक्शा|नागरी नकाशा
+Register Complaint|शिकायत दर्ज करें|तक्रार नोंदवा
+Complaint Tracking|शिकायत ट्रैकिंग|तक्रार मागोवा
+Public Trust Score|जन विश्वास स्कोर|जनविश्वास गुणांक
+Officer Command Center|अधिकारी कमांड सेंटर|अधिकारी कमांड सेंटर
+Departments & Rules|विभाग और नियम|विभाग आणि नियम
+Audit Ledger|ऑडिट बही|ऑडिट नोंदवही
+Settings|सेटिंग्स|सेटिंग्ज
+Prototype · all data shown is|प्रोटोटाइप · दिखाया गया सारा डेटा|प्रोटोटाइप · दाखवलेला सर्व डेटा
+simulated demo data|सिम्युलेटेड डेमो डेटा|सिम्युलेटेड डेमो डेटा
+Accountable civic services|जवाबदेह नागरिक सेवाएँ|जबाबदार नागरी सेवा
+Register Your Complaint|अपनी शिकायत दर्ज करें|तुमची तक्रार नोंदवा
+Capture the problem. Report it. Track the resolution.|समस्या की फोटो लें। रिपोर्ट करें। समाधान ट्रैक करें।|समस्येचा फोटो घ्या. तक्रार करा. निराकरणाचा मागोवा घ्या.
+Take photo / Retake|फोटो लें / दोबारा लें|फोटो काढा / पुन्हा काढा
+Upload from gallery|गैलरी से अपलोड करें|गॅलरीतून अपलोड करा
+Capture|फोटो खींचें|फोटो घ्या
+Cancel|रद्द करें|रद्द करा
+Register your complaint →|अपनी शिकायत दर्ज करें →|तुमची तक्रार नोंदवा →
+JPG, PNG or WEBP, up to|JPG, PNG या WEBP, अधिकतम|JPG, PNG किंवा WEBP, कमाल
+MB each. At least one photo is required. The original file is kept unchanged with a SHA-256 fingerprint.|MB प्रत्येक। कम से कम एक फोटो ज़रूरी है। मूल फ़ाइल SHA-256 फिंगरप्रिंट के साथ अपरिवर्तित रखी जाती है।|प्रत्येकी MB. किमान एक फोटो आवश्यक आहे. मूळ फाइल SHA-256 फिंगरप्रिंटसह न बदलता ठेवली जाते.
+Continue with AI assistant|एआई सहायक के साथ जारी रखें|एआय सहाय्यकासह पुढे जा
+Use in complaint form|शिकायत फ़ॉर्म में डालें|तक्रार फॉर्ममध्ये वापरा
+We heard this (you can edit it)|हमने यह सुना (आप बदल सकते हैं)|आम्ही हे ऐकले (तुम्ही बदलू शकता)
+Amravati, Maharashtra|अमरावती, महाराष्ट्र|अमरावती, महाराष्ट्र
+fictional demo data|काल्पनिक डेमो डेटा|काल्पनिक डेमो डेटा
+Register a complaint|शिकायत दर्ज करें|तक्रार नोंदवा
+Community impact|समुदाय पर असर|समाजावरील परिणाम
+(demo)|(डेमो)|(डेमो)
+complaints registered|शिकायतें दर्ज|तक्रारी नोंदवल्या
+verified fixed by citizens|नागरिकों द्वारा सत्यापित समाधान|नागरिकांनी पडताळलेले निराकरण
+citizen reports & supports|नागरिक रिपोर्ट और समर्थन|नागरिकांचे अहवाल व समर्थन
+1. Speak or type|1. बोलें या लिखें|1. बोला किंवा लिहा
+In Marathi, Hindi or English.|मराठी, हिन्दी या अंग्रेज़ी में।|मराठी, हिंदी किंवा इंग्रजीत.
+2. AI understands|2. एआई समझता है|2. एआय समजून घेते
+Finds issue, place and department.|समस्या, जगह और विभाग पहचानता है।|समस्या, ठिकाण आणि विभाग ओळखते.
+3. Officer acts|3. अधिकारी कार्रवाई करता है|3. अधिकारी कार्यवाही करतात
+Deadline starts; delays escalate.|समय-सीमा शुरू; देरी पर मामला आगे बढ़ता है।|मुदत सुरू; विलंब झाल्यास प्रकरण वरिष्ठांकडे जाते.
+4. You confirm|4. आप पुष्टि करते हैं|4. तुम्ही पुष्टी करता
+Closed only when you agree.|आपकी सहमति के बाद ही बंद।|तुमची संमती मिळाल्यावरच बंद.
+Emergency|आपातकाल|आणीबाणी
+Ambulance|एम्बुलेंस|रुग्णवाहिका
+Fire|दमकल|अग्निशमन
+Women helpline|महिला हेल्पलाइन|महिला हेल्पलाइन
+Larger text|बड़े अक्षर|मोठा मजकूर
+High contrast|उच्च कंट्रास्ट|उच्च कॉन्ट्रास्ट
+Read AI replies aloud: Off|एआई जवाब जोर से पढ़ें: बंद|एआय उत्तरे मोठ्याने वाचा: बंद
+Read AI replies aloud: On|एआई जवाब जोर से पढ़ें: चालू|एआय उत्तरे मोठ्याने वाचा: चालू
+Tell us what's wrong in your neighborhood.|हमें बताइए आपके मोहल्ले में क्या गड़बड़ है।|तुमच्या परिसरात काय अडचण आहे ते सांगा.
+Our AI will take it from here. Speak in English, Hindi or Marathi — or type below.|बाकी हमारा एआई संभालेगा। अंग्रेज़ी, हिन्दी या मराठी में बोलें — या नीचे लिखें।|पुढचे आमचे एआय सांभाळेल. इंग्रजी, हिंदी किंवा मराठीत बोला — किंवा खाली लिहा.
+Language|भाषा|भाषा
+Ward|वार्ड|प्रभाग
+Tap the microphone and describe the problem|माइक दबाएँ और समस्या बताएँ|माइकवर टॅप करा आणि समस्या सांगा
+Your complaint|आपकी शिकायत|तुमची तक्रार
+Upload proof of the problem (photo, video or PDF · max 5 MB)|समस्या का सबूत अपलोड करें (फोटो, वीडियो या PDF · अधिकतम 5 MB)|समस्येचा पुरावा अपलोड करा (फोटो, व्हिडिओ किंवा PDF · कमाल 5 MB)
+Complaint title|शिकायत का शीर्षक|तक्रारीचे शीर्षक
+Category|श्रेणी|वर्ग
+Let AI decide|एआई तय करे|एआयला ठरवू द्या
+Streetlight not working|स्ट्रीटलाइट बंद है|पथदिवा बंद आहे
+Garbage not collected|कचरा नहीं उठा|कचरा उचलला नाही
+Damaged road pothole|टूटी सड़क / गड्ढा|खराब रस्ता / खड्डा
+Water leakage pipe|पानी पाइप लीकेज|पाण्याची पाइप गळती
+Use my GPS location|मेरी GPS लोकेशन इस्तेमाल करें|माझे GPS स्थान वापरा
+Location not shared|लोकेशन साझा नहीं की|स्थान शेअर केलेले नाही
+Reported:|रिपोर्ट किया:|नोंदवले:
+No photo yet — a photo is required.|अभी कोई फोटो नहीं — फोटो ज़रूरी है।|अजून फोटो नाही — फोटो आवश्यक आहे.
+Quick try:|जल्दी आज़माएँ:|पटकन करून पहा:
+Demo voice|डेमो आवाज़|डेमो आवाज
+Submit with AI|एआई से जमा करें|एआयद्वारे सादर करा
+Sparking wire|चिंगारी वाला तार|ठिणग्या उडणारी तार
+Hindi: Rajapeth streetlights|हिन्दी: राजापेठ स्ट्रीटलाइट|हिंदी: राजापेठ पथदिवे
+Simulated demo data|सिम्युलेटेड डेमो डेटा|सिम्युलेटेड डेमो डेटा
+Welcome to CivicSetu|CivicSetu में आपका स्वागत है|CivicSetu मध्ये स्वागत आहे
+Making every complaint count. Making every resolution accountable.|हर शिकायत मायने रखती है। हर समाधान जवाबदेह।|प्रत्येक तक्रारीला महत्त्व. प्रत्येक निराकरण जबाबदार.
+Register a complaint with AI|एआई से शिकायत दर्ज करें|एआयद्वारे तक्रार नोंदवा
+Recent neighborhood activity|हाल की मोहल्ले की गतिविधि|परिसरातील अलीकडील घडामोडी
+Open Pulse|पल्स खोलें|पल्स उघडा
+Total Complaints|कुल शिकायतें|एकूण तक्रारी
+Resolved|हल हुईं|निराकरण झाले
+Pending|लंबित|प्रलंबित
+Critical Emergencies|गंभीर आपात स्थितियाँ|गंभीर आणीबाणी
+Avg Resolution Time|औसत समाधान समय|सरासरी निराकरण वेळ
+Citizen Satisfaction|नागरिक संतुष्टि|नागरिक समाधान
+All demo reports|सभी डेमो रिपोर्ट|सर्व डेमो अहवाल
+Citizen-verified|नागरिक-सत्यापित|नागरिक-पडताळणी
+Awaiting resolution|समाधान की प्रतीक्षा|निराकरणाच्या प्रतीक्षेत
+Need urgent action|तुरंत कार्रवाई ज़रूरी|तात्काळ कार्यवाही आवश्यक
+From closed demo tickets|बंद डेमो टिकटों से|बंद डेमो तिकिटांवरून
+Demo value|डेमो मान|डेमो मूल्य
+Search complaints…|शिकायतें खोजें…|तक्रारी शोधा…
+All departments|सभी विभाग|सर्व विभाग
+All wards|सभी वार्ड|सर्व प्रभाग
+All priorities|सभी प्राथमिकताएँ|सर्व प्राधान्य
+All statuses|सभी स्थितियाँ|सर्व स्थिती
+Newest first|नवीनतम पहले|नवीनतम आधी
+Most urgent first|सबसे ज़रूरी पहले|सर्वात तातडीचे आधी
++1 I see this too|+1 मैंने भी देखा|+1 मीही पाहिले
+Verified nearby|पास में सत्यापित|जवळ पडताळले
+Verified by residents|निवासियों द्वारा सत्यापित|रहिवाशांनी पडताळले
+citizens|नागरिक|नागरिक
+Fix by|समाधान की समय-सीमा|निराकरणाची मुदत
+proof attached|सबूत संलग्न|पुरावा जोडला
+Suspicious closure — please verify|संदिग्ध समाधान — कृपया जाँचें|संशयास्पद निराकरण — कृपया पडताळा
+Citizen sign-off requested|नागरिक की मंज़ूरी माँगी गई|नागरिकाची मंजुरी मागितली
+Before repair|मरम्मत से पहले|दुरुस्तीपूर्वी
+After repair (officer)|मरम्मत के बाद (अधिकारी)|दुरुस्तीनंतर (अधिकारी)
+AI visual match (simulated demo)|एआई दृश्य मिलान (सिम्युलेटेड डेमो)|एआय दृश्य जुळणी (सिम्युलेटेड डेमो)
+GPS check|GPS जाँच|GPS तपासणी
+Location matches|लोकेशन मेल खाती है|स्थान जुळते
+Location mismatch|लोकेशन मेल नहीं खाती|स्थान जुळत नाही
+AI explanation:|एआई व्याख्या:|एआय स्पष्टीकरण:
+Yes, problem fixed|हाँ, समस्या हल हुई|होय, समस्या सुटली
+No, problem still exists|नहीं, समस्या अभी भी है|नाही, समस्या अजूनही आहे
+Report incorrect evidence|गलत सबूत की शिकायत करें|चुकीचा पुरावा कळवा
+All officer closures audited|सभी अधिकारी समाधान जाँचे गए|सर्व अधिकारी निराकरणे तपासली
+Try it|आज़माएँ|करून पहा
+Deadline to fix|समाधान की समय-सीमा|निराकरणाची मुदत
+Time left|शेष समय|उरलेला वेळ
+Overdue by|देरी|विलंब
+Your proof (before)|आपका सबूत (पहले)|तुमचा पुरावा (आधी)
+Officer's proof (after)|अधिकारी का सबूत (बाद में)|अधिकाऱ्याचा पुरावा (नंतर)
+What happened so far|अब तक क्या हुआ|आतापर्यंत काय झाले
+Who is responsible now|अभी ज़िम्मेदार कौन|आता जबाबदार कोण
+Check proof & confirm|सबूत जाँचें और पुष्टि करें|पुरावा तपासा व पुष्टी करा
+Reported|रिपोर्ट किया गया|नोंदवले
+Sent to office|कार्यालय को भेजा|कार्यालयाकडे पाठवले
+Work started|काम शुरू|काम सुरू
+Your check|आपकी जाँच|तुमची तपासणी
+Closed|बंद|बंद
+Pending Verification|सत्यापन लंबित|पडताळणी प्रलंबित
+Awaiting Citizen Verification|नागरिक सत्यापन की प्रतीक्षा|नागरिक पडताळणीच्या प्रतीक्षेत
+Assigned|सौंपा गया|नियुक्त
+In Progress|प्रगति में|प्रगतीपथावर
+Escalated|उच्च स्तर पर भेजा|वरिष्ठांकडे पाठवले
+Verified Fixed|सत्यापित समाधान|पडताळलेले निराकरण
+Critical|गंभीर|गंभीर
+High|उच्च|उच्च
+Medium|मध्यम|मध्यम
+OVERDUE|देरी|विलंब
+VERIFIED|सत्यापित|पडताळले
+Water Supply|जल आपूर्ति|पाणीपुरवठा
+Roads & Infrastructure|सड़क और बुनियादी ढाँचा|रस्ते व पायाभूत सुविधा
+Electricity & Streetlights|बिजली और स्ट्रीटलाइट|वीज व पथदिवे
+Sanitation & Waste|स्वच्छता और कचरा|स्वच्छता व कचरा
+Rajapeth|राजापेठ|राजापेठ
+Camp Area|कैंप क्षेत्र|कॅम्प परिसर
+Gadge Nagar|गाडगे नगर|गाडगे नगर
+Badnera Road|बडनेरा रोड|बडनेरा रोड
+Citywide Trust Index|शहर विश्वास सूचकांक|शहर विश्वास निर्देशांक
+SLA compliance|SLA अनुपालन|SLA पालन
+Verified resolutions|सत्यापित समाधान|पडताळलेली निराकरणे
+Fake-closure incidents|फर्ज़ी समाधान की घटनाएँ|बनावट निराकरण घटना
+Avg resolution time|औसत समाधान समय|सरासरी निराकरण वेळ
+Department integrity|विभाग की विश्वसनीयता|विभागाची विश्वासार्हता
+Complaint status mix|शिकायत स्थिति मिश्रण|तक्रार स्थिती मिश्रण
+Officer performance|अधिकारी प्रदर्शन|अधिकारी कामगिरी
+Resolution trend|समाधान रुझान|निराकरण कल
+Officer|अधिकारी|अधिकारी
+On-time|समय पर|वेळेत
+Avg time|औसत समय|सरासरी वेळ
+Overdue|विलंबित|विलंबित
+Reopened|दोबारा खोली गई|पुन्हा उघडली
+Escalations|एस्केलेशन|वाढवलेली प्रकरणे
+Demo SLA clock|डेमो SLA घड़ी|डेमो SLA घड्याळ
+Department assignment|विभाग आवंटन|विभाग नियुक्ती
+AI recommendation:|एआई सुझाव:|एआय शिफारस:
+Citizen verification:|नागरिक सत्यापन:|नागरिक पडताळणी:
+1. Accept complaint|1. शिकायत स्वीकारें|1. तक्रार स्वीकारा
+2. Start working|2. काम शुरू करें|2. काम सुरू करा
+3. Upload proof of resolution (required)|3. समाधान का सबूत अपलोड करें (ज़रूरी)|3. निराकरणाचा पुरावा अपलोड करा (आवश्यक)
+Camera|कैमरा|कॅमेरा
+Gallery|गैलरी|गॅलरी
+Remove photos & retake|फोटो हटाएँ और दोबारा लें|फोटो काढा व पुन्हा घ्या
+Resolution description (required)|समाधान विवरण (ज़रूरी)|निराकरण वर्णन (आवश्यक)
+4. Mark as resolved|4. हल हुआ चिह्नित करें|4. निराकरण झाले म्हणून नोंदवा
+Request additional time|अतिरिक्त समय माँगें|अतिरिक्त वेळ मागा
+Approve (demo supervisor)|मंज़ूर करें (डेमो पर्यवेक्षक)|मंजूर करा (डेमो पर्यवेक्षक)
+Lifecycle timeline|जीवनचक्र समयरेखा|जीवनचक्र कालरेषा
+Escalation history|एस्केलेशन इतिहास|वाढीचा इतिहास
+Response deadlines (admin-set)|प्रतिक्रिया समय-सीमा (प्रशासक द्वारा)|प्रतिसाद मुदती (प्रशासकाने ठरवलेल्या)
+Human review queue|मानव समीक्षा कतार|मानवी पुनरावलोकन रांग
+How metrics are calculated|मेट्रिक्स की गणना कैसे होती है|मेट्रिक्सची गणना कशी होते
+Max photo (MB)|अधिकतम फोटो (MB)|कमाल फोटो (MB)
+Handles:|संभालता है:|हाताळते:
+Escalates to:|आगे भेजा जाता है:|यांच्याकडे वाढवले जाते:
+Default complaint language|डिफ़ॉल्ट शिकायत भाषा|डिफॉल्ट तक्रार भाषा
+Reduce animations|एनिमेशन कम करें|अ‍ॅनिमेशन कमी करा
+Reset demo data|डेमो डेटा रीसेट करें|डेमो डेटा रीसेट करा
+Your complaint is registered|आपकी शिकायत दर्ज हो गई|तुमची तक्रार नोंदवली गेली
+Complaint ID|शिकायत आईडी|तक्रार आयडी
+What we understood|हमने क्या समझा|आम्हाला काय समजले
+Department|विभाग|विभाग
+Priority|प्राथमिकता|प्राधान्य
+Fix-by deadline (officer must resolve)|समाधान की समय-सीमा (अधिकारी को हल करना है)|निराकरणाची मुदत (अधिकाऱ्याने सोडवावे)
+Proof of complaint|शिकायत का सबूत|तक्रारीचा पुरावा
+Verification status|सत्यापन स्थिति|पडताळणी स्थिती
+Ledger reference|बही संदर्भ|नोंदवही संदर्भ
+Track this complaint|यह शिकायत ट्रैक करें|ही तक्रार मागोवा घ्या
+See neighborhood feed|मोहल्ले की फ़ीड देखें|परिसर फीड पहा
+AI Complaint Assistant|एआई शिकायत सहायक|एआय तक्रार सहाय्यक
+Demo AI · simulated replies|डेमो एआई · सिम्युलेटेड जवाब|डेमो एआय · सिम्युलेटेड उत्तरे
+Try demo: Rajapeth streetlights (Hindi)|डेमो आज़माएँ: राजापेठ स्ट्रीटलाइट (हिन्दी)|डेमो करून पहा: राजापेठ पथदिवे (हिंदी)
+Try a vague complaint|अस्पष्ट शिकायत आज़माएँ|अस्पष्ट तक्रार करून पहा
+Start over|फिर से शुरू करें|पुन्हा सुरू करा
+Send|भेजें|पाठवा
+Type your problem…|अपनी समस्या लिखें…|तुमची समस्या लिहा…
+Please review your complaint|कृपया अपनी शिकायत जाँचें|कृपया तुमची तक्रार तपासा
+Submit complaint|शिकायत जमा करें|तक्रार सादर करा
+Edit / add details|बदलें / विवरण जोड़ें|बदला / तपशील जोडा
+Summary|सारांश|सारांश
+Location|स्थान|स्थान
+Expected response|अपेक्षित प्रतिक्रिया|अपेक्षित प्रतिसाद
+Namaste! 🙏 Tell me what is wrong in your area. You can speak or type in English, Hindi or Marathi.|नमस्ते! 🙏 बताइए आपके इलाके में क्या समस्या है। आप अंग्रेज़ी, हिन्दी या मराठी में बोल या लिख सकते हैं।|नमस्कार! 🙏 तुमच्या भागात काय समस्या आहे ते सांगा. तुम्ही इंग्रजी, हिंदी किंवा मराठीत बोलू किंवा लिहू शकता.
+Amravati Civic Intelligence Map|अमरावती नागरिक बुद्धिमत्ता नक्शा|अमरावती नागरी बुद्धिमत्ता नकाशा
+Schematic demo map · fictional data|योजनाबद्ध डेमो नक्शा · काल्पनिक डेटा|आकृतिबद्ध डेमो नकाशा · काल्पनिक डेटा
+Total|कुल|एकूण
+Unresolved|अनसुलझी|न सुटलेल्या
+High priority open|उच्च प्राथमिकता खुली|उच्च प्राधान्य खुल्या
+Most affected|सबसे प्रभावित|सर्वाधिक प्रभावित
+All issues|सभी समस्याएँ|सर्व समस्या
+Heatmap|हीटमैप|हीटमॅप
+Pattern watch|पैटर्न निगरानी|पॅटर्न निरीक्षण
+Real map|असली नक्शा|खरा नकाशा
+Schematic|योजनाबद्ध|आकृतिबद्ध
+Tap a marker to see the public details.|सार्वजनिक विवरण देखने के लिए मार्कर दबाएँ।|सार्वजनिक तपशील पाहण्यासाठी मार्करवर टॅप करा.
+Nothing more to do. The full history stays saved.|कुछ और करने की ज़रूरत नहीं। पूरा इतिहास सुरक्षित रहता है।|आणखी काही करण्याची गरज नाही. संपूर्ण इतिहास जतन राहतो.
+The department has started working on your issue.|विभाग ने आपकी समस्या पर काम शुरू कर दिया है।|विभागाने तुमच्या समस्येवर काम सुरू केले आहे.
+Next: the officer uploads photo proof when the work is done.|आगे: काम पूरा होने पर अधिकारी फोटो सबूत अपलोड करेगा।|पुढे: काम झाल्यावर अधिकारी फोटो पुरावा अपलोड करतील.
+Your complaint is taking longer than expected. It has been escalated to the Municipal Commissioner.|आपकी शिकायत में अपेक्षा से अधिक समय लग रहा है। इसे नगर आयुक्त को भेजा गया है।|तुमच्या तक्रारीला अपेक्षेपेक्षा जास्त वेळ लागत आहे. ती महापालिका आयुक्तांकडे पाठवली आहे.
+Your complaint is resolved and confirmed by citizens.|आपकी शिकायत हल हो गई और नागरिकों ने पुष्टि की।|तुमची तक्रार सुटली असून नागरिकांनी पुष्टी केली आहे.
+The officer says the work is done and uploaded proof.|अधिकारी के अनुसार काम पूरा हुआ और सबूत अपलोड किया।|अधिकारी म्हणतात काम पूर्ण झाले व पुरावा अपलोड केला.
+Next: please check the proof and confirm. The complaint closes only if you agree.|आगे: कृपया सबूत जाँचकर पुष्टि करें। आपकी सहमति से ही शिकायत बंद होगी।|पुढे: कृपया पुरावा तपासून पुष्टी करा. तुमच्या संमतीनेच तक्रार बंद होईल.
+Photo required|फोटो ज़रूरी|फोटो आवश्यक
+Please add at least one photo of the problem first.|पहले समस्या की कम से कम एक फोटो जोड़ें।|आधी समस्येचा किमान एक फोटो जोडा.
+Photo added|फोटो जोड़ी गई|फोटो जोडला
+Language changed|भाषा बदली गई|भाषा बदलली
+Complaint registered|शिकायत दर्ज हुई|तक्रार नोंदवली
+Notifications (in-app)|सूचनाएँ (ऐप में)|सूचना (ॲपमध्ये)`.split('\n').reduce((o,l)=>{const a=l.split('|');o[a[0]]=[a[1],a[2]];return o},{});
+const DRE=new RegExp('(?<![A-Za-z])('+Object.keys(DICT).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?![A-Za-z])','g');
+let UL='en-IN';const ORIGT=new WeakMap(),li=()=>UL==='hi-IN'?0:UL==='mr-IN'?1:-1,trStr=x=>li()<0?x:x.replace(DRE,m=>DICT[m][li()]);
+function trNode(n){if(n.nodeType===3){const pe=n.parentNode;if(!pe||(pe.closest&&pe.closest('[data-i],script,style,textarea')))return;const o=ORIGT.has(n)?ORIGT.get(n):n.nodeValue;ORIGT.set(n,o);const v=trStr(o);if(v!==n.nodeValue)n.nodeValue=v;return}
+ if(n.nodeType!==1)return;['placeholder','aria-label','title'].forEach(a=>{if(n.hasAttribute(a)){const k='o_'+a.replace('-','');if(!(k in n.dataset))n.dataset[k]=n.getAttribute(a);const v=trStr(n.dataset[k]);if(v!==n.getAttribute(a))n.setAttribute(a,v)}});
+ if(['SCRIPT','STYLE','TEXTAREA'].includes(n.tagName))return;n.childNodes.forEach(trNode)}
+new MutationObserver(ms=>{if(li()<0)return;ms.forEach(m=>m.addedNodes.forEach(trNode))}).observe(document.body,{childList:true,subtree:true});
+$('lang-slot').appendChild($('ui-lang'));$('ui-lang').className='border border-line bg-white rounded-lg px-2 py-1.5 text-sm font-semibold';$('ui-lang').setAttribute('aria-label','Language');
+function setUILang(v){UL=v;try{localStorage.setItem('ct_lang',v)}catch(e){}document.documentElement.lang=v.slice(0,2);applyI18n();trNode(document.body)}
+$('ui-lang').onchange=()=>{setUILang($('ui-lang').value);toast('Language changed',$('ui-lang').selectedOptions[0].text,'emer')};
+try{const sv=localStorage.getItem('ct_lang');if(sv&&I18N[sv]){$('ui-lang').value=sv;UL=sv;document.documentElement.lang=sv.slice(0,2)}}catch(e){}
+trNode(document.body);
+async function verifyChain(){let prev='GENESIS';for(let k=S.ledger.length-1;k>=0;k--){const e=S.ledger[k];if(!e.hash)return{ok:false,pending:true};const x=await sha(prev+'|'+e.id+'|'+e.event+'|'+e.time+'|'+e.ts);if(x!==e.hash)return{ok:false,at:e,pos:S.ledger.length-k};prev=e.hash}return{ok:true,n:S.ledger.length}}
+const lgShow=r=>{const o=$('lg-res');o.className='text-sm font-bold '+(r.ok?'text-teal2':'text-coral');o.textContent=r.ok?'✓ All '+r.n+' entries verified. Chain intact.':r.pending?'Still hashing, try again in a second.':'✗ Tampering detected at entry #'+r.pos+' ('+r.at.id+')'};
+$('lg-verify').onclick=async()=>lgShow(await verifyChain());
+$('lg-tamper').onclick=async()=>{const e=S.ledger[S.ledger.length-1];if(!e)return;if(e.orig!==undefined){e.event=e.orig;delete e.orig}else{e.orig=e.event;e.event+=' [edited]'}renderLedger();lgShow(await verifyChain())};
+// Register form lives on the first page
+$('home-reg').appendChild(document.querySelector('#v-register > .card'));$('home-reg').appendChild($('receipt'));
+if($('trk-search'))$('trk-search').addEventListener('input',()=>{renderTracking();ic()});
+if($('trk-status-filter'))$('trk-status-filter').addEventListener('change',()=>{renderTracking();ic()});
+if($('trk-db-lookup'))$('trk-db-lookup').onclick=async()=>{
+ const q=($('trk-search').value||'').trim();
+ if(!q){toast('Enter Complaint ID','Type a Complaint ID like CIV-2026-000001 to look up.','amber');return}
+ try{
+  const res=await window.CivicSetuAPI.findComplaintById(q);
+  if(res&&res.complaint){
+   const idx=S.tickets.findIndex(x=>x.id===res.complaint.id);
+   if(idx>=0)S.tickets[idx]=res.complaint;else S.tickets.unshift(res.complaint);
+   S.trackId=res.complaint.id;renderTracking();ic();
+   toast('Complaint found',`${res.complaint.id} loaded live from Supabase.`,'emer');
+  }
+ }catch(err){toast('Not found',err.message,'coral')}
+};
+go('home');if(S.drafts.length&&navigator.onLine)window.dispatchEvent(new Event('online'));
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
+<script src="/js/supabase-config.js"></script>
+<script src="/js/api-sync.js"></script>
+<script src="/js/notifications.js"></script>
+<!-- ===== CivicSetu Login (Database-backed Registration & Session) ===== -->
+<div id="login" class="fixed inset-0 z-[100] bg-navy overflow-y-auto flex items-center justify-center p-4" style="background-image:radial-gradient(circle at 80% 0,rgba(47,107,255,.5),transparent 55%)">
+ <div class="card w-full max-w-md p-6 sm:p-8 fade my-auto">
+  <div class="flex items-center gap-3"><div class="w-12 h-12 rounded-xl bg-electric text-white flex items-center justify-center"><i data-lucide="shield-check" class="w-7 h-7"></i></div><div><h1 class="text-2xl font-extrabold num leading-none">CivicSetu</h1><p class="text-sm text-slate-500 mt-1">Your complaint reaches the right officer.</p></div></div>
+  <div class="mt-4 text-xs rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 p-2"><b>Secure email verification:</b> Citizens receive a real six-digit email OTP through Supabase. Officers &amp; Seniors sign in separately using their issued Staff ID and passcode.</div>
+  <form id="lg-f1" class="mt-5 space-y-3" novalidate>
+   <fieldset><legend class="text-sm font-semibold">Login as</legend><div class="mt-1 grid grid-cols-3 gap-2 text-sm font-semibold">
+    <label class="border border-line rounded-xl p-2 text-center cursor-pointer has-[:checked]:bg-electric has-[:checked]:text-white"><input type="radio" name="lg-role" value="citizen" checked class="sr-only">Citizen</label>
+    <label class="border border-line rounded-xl p-2 text-center cursor-pointer has-[:checked]:bg-electric has-[:checked]:text-white"><input type="radio" name="lg-role" value="officer" class="sr-only">Officer</label>
+    <label class="border border-line rounded-xl p-2 text-center cursor-pointer has-[:checked]:bg-electric has-[:checked]:text-white"><input type="radio" name="lg-role" value="senior" class="sr-only">Senior</label></div></fieldset>
+   <div id="lg-cit" class="space-y-3">
+    <label class="block text-sm font-semibold">Full Name<input id="lg-name" autocomplete="name" maxlength="60" placeholder="e.g. Rahul Sharma" class="mt-1 w-full border border-line rounded-xl px-4 py-3 text-base font-normal"></label>
+    <label class="block text-sm font-semibold">Email address<input id="lg-email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" class="mt-1 w-full border border-line rounded-xl px-4 py-3 text-base font-normal" required></label>
+    <label class="block text-sm font-semibold">Mobile number (optional)<div class="mt-1 flex"><span class="px-3 flex items-center border border-r-0 border-line rounded-l-xl bg-canvas font-semibold">+91</span><input id="lg-phone" inputmode="numeric" maxlength="10" placeholder="10-digit number" class="w-full border border-line rounded-r-xl px-4 py-3 text-base font-normal"></div></label>
+   </div>
+   <div id="lg-staff" class="hidden space-y-3">
+    <p class="text-xs rounded-lg bg-soft p-2">Officer login is only for registered municipal staff. Use the <b>Officer ID and passcode issued to you</b> by the department. Citizens cannot sign in here.</p>
+    <label class="block text-sm font-semibold">Officer ID<input id="lg-sid" autocomplete="username" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="e.g. AMC-FO-1001" class="mt-1 w-full border border-line rounded-xl px-4 py-3 text-base font-normal uppercase"></label>
+    <label class="block text-sm font-semibold">Passcode<input id="lg-spw" type="password" autocomplete="current-password" spellcheck="false" maxlength="14" placeholder="XXXXX-XXXXX" class="mt-1 w-full border border-line rounded-xl px-4 py-3 text-base font-normal"></label>
+    <label class="flex items-center gap-2 text-xs text-slate-600"><input id="lg-show" type="checkbox"> Show passcode</label>
+   </div>
+   <p id="lg-e1" role="alert" class="text-sm text-coral font-semibold min-h-5"></p>
+   <button id="lg-b1" class="w-full py-3.5 rounded-xl bg-electric text-white font-bold text-base">Continue</button></form>
+  <form id="lg-f2" class="hidden mt-5 space-y-3" novalidate>
+   <p class="text-sm">Enter the six-digit code sent to <b id="lg-ph"></b>.</p>
+   <p class="text-xs rounded-lg bg-soft p-2">Check your inbox and spam folder. The code is generated and verified by Supabase.</p>
+   <input id="lg-otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="OTP" class="w-full border border-line rounded-xl px-4 py-3 text-center text-2xl tracking-[.5em] num">
+   <p id="lg-e2" role="alert" class="text-sm text-coral font-semibold min-h-5"></p>
+   <button id="lg-b2" class="w-full py-3.5 rounded-xl bg-emer text-white font-bold text-base">Verify &amp; open dashboard</button>
+   <div class="flex justify-between text-sm"><button type="button" id="lg-rs" class="font-semibold text-electric disabled:text-slate-400" disabled>Resend in 30s</button><button type="button" id="lg-back" class="font-semibold text-slate-600">Change number</button></div></form>
+ </div></div>
+<script>
+(()=>{const g=i=>document.getElementById(i);let phone='',email='',name='',role='citizen',tR;
+const VIEWS={citizen:['home','assistant','overview','pulse','map','register','tracking','settings'],officer:['command','pulse','map','tracking','settings'],senior:['trust','command','map','depts','ledger','overview','settings']},START={citizen:'home',officer:'command',senior:'trust'};
+const LBL={citizen:'Citizen',officer:'Field Officer',senior:'Senior Officer'};
+function staffLogin(){const er=g('lg-e1'),id=g('lg-sid').value.trim().toUpperCase(),pw=g('lg-spw').value,b=g('lg-b1');
+  if(!id||!pw){er.textContent='Enter your Officer ID and passcode.';return}
+  b.disabled=true;b.textContent='Checking…';er.textContent='';
+  window.CivicSetuAPI.login({staff_id:id,password:pw,role})
+   .then(({user})=>{b.disabled=false;b.textContent='Continue';enter(user)})
+   .catch(err=>{b.disabled=false;b.textContent='Continue';g('lg-spw').value='';er.textContent=err.message})}
+g('lg-show').onchange=e=>{g('lg-spw').type=e.target.checked?'text':'password'};
+function enter(u,quiet){const lgEl=g('login');if(lgEl)lgEl.remove();
+ const ok=VIEWS[u.role],keep=NAV.filter(n=>ok.includes(n[0]));NAV.splice(0,NAV.length,...keep);
+ const _go=go;go=v=>ok.includes(v)||v==='register'&&ok.includes('register')?_go(v):(toast('Not available','Your '+LBL[u.role]+' view cannot open this page.','coral'));
+ const av=document.querySelector('[data-go=settings] span.rounded-full');if(av)av.textContent=u.name.slice(0,2).toUpperCase();
+ const hr=document.getElementById('hp-rank'),hp=document.getElementById('hp-pts');if(hr)hr.textContent=u.name;if(hp)hp.textContent=u.des?u.des+' · '+(u.staff_id||u.id):(LBL[u.role]+(u.phone?' · '+u.phone:''));
+ const doLogout=async()=>{if(window.CivicSetuAPI){await window.CivicSetuAPI.logout()}else{try{sessionStorage.removeItem('ct_demo_user')}catch(e){}location.reload()}};
+ const lo=document.createElement('button');lo.id='btn-logout-hdr';lo.textContent='Log out';lo.className='ml-1 text-xs font-bold text-coral border border-red-200 bg-red-50 hover:bg-red-100 rounded-lg px-3 py-1.5 transition';lo.onclick=doLogout;
+ document.getElementById('hp-pts').parentNode.parentNode.after(lo);
+ const sbNav=document.getElementById('nav');
+ if(sbNav&&!document.getElementById('btn-logout-sb')){
+  const sbLo=document.createElement('button');sbLo.id='btn-logout-sb';sbLo.type='button';sbLo.className='mx-3 mb-2 py-2.5 px-3 rounded-xl bg-red-50 hover:bg-red-100 text-coral font-bold text-sm border border-red-200 flex items-center justify-center gap-2 transition';sbLo.innerHTML='<i data-lucide="log-out" class="w-4 h-4"></i> Log out ('+esc(u.name)+')';sbLo.onclick=doLogout;sbNav.after(sbLo);
+ }
+ _go(START[u.role]);document.querySelectorAll('#v-overview h1,#v-home h1').forEach(h=>{if(/Welcome to CivicSetu/.test(h.textContent))h.textContent='Welcome, '+u.name+'!'});
+ if(!quiet)toast('Welcome, '+u.name,`${LBL[u.role]} · saved in Supabase${u.login_count?' (Login #'+u.login_count+')':''}`,'emer')}
+function timers(){clearInterval(tR);let r=30;const rs=g('lg-rs');rs.disabled=true;rs.textContent='Resend in 30s';tR=setInterval(()=>{r--;if(r<=0){clearInterval(tR);rs.disabled=false;rs.textContent='Resend OTP'}else rs.textContent='Resend in '+r+'s'},1e3)}
+async function send(){
+ const b=g('lg-b1');b.disabled=true;b.textContent='Sending email code…';
+ try{
+  if(!window.CivicSetuAPI||!window.CivicSetuAPI.sendCitizenOTP)throw new Error('Supabase authentication is not configured. Check frontend/js/supabase-config.js.');
+  await window.CivicSetuAPI.sendCitizenOTP({email,name,phone});
+  g('lg-f1').classList.add('hidden');g('lg-f2').classList.remove('hidden');g('lg-ph').textContent=email;g('lg-otp').value='';g('lg-e2').textContent='';timers();g('lg-otp').focus();
+ }catch(err){g('lg-e1').textContent=err.message||'Could not send verification email.'}
+ finally{b.disabled=false;b.textContent='Send email OTP'}
+}
+g('lg-f1').onsubmit=e=>{e.preventDefault();role=document.querySelector('[name=lg-role]:checked').value;if(role!=='citizen'){staffLogin();return}name=g('lg-name').value.trim();email=g('lg-email').value.trim().toLowerCase();phone=g('lg-phone').value.trim();
+ if(!/^[\p{L}\p{M} .'-]{2,60}$/u.test(name)){g('lg-e1').textContent='Enter your full name (at least 2 characters).';return}
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){g('lg-e1').textContent='Enter a valid email address.';return}
+ if(phone&&!/^[6-9]\d{9}$/.test(phone)){g('lg-e1').textContent='Enter a valid 10-digit Indian mobile number or leave it blank.';return}
+ g('lg-e1').textContent='';send()};
+g('lg-rs').onclick=send;g('lg-back').onclick=()=>{clearInterval(tR);g('lg-f2').classList.add('hidden');g('lg-f1').classList.remove('hidden')};
+g('lg-f2').onsubmit=async e=>{e.preventDefault();const v=g('lg-otp').value.trim(),er=g('lg-e2');
+ if(!/^\d{6}$/.test(v)){er.textContent='Enter the six-digit code from your email.';return}
+ const b=g('lg-b2');b.disabled=true;b.textContent='Verifying email…';er.textContent='';
+ try{const result=await window.CivicSetuAPI.verifyCitizenOTP({email,token:v,name,phone});b.textContent='✓ Verified';clearInterval(tR);setTimeout(()=>enter(result.user),250)}
+ catch(err){b.disabled=false;b.textContent='Verify & open dashboard';er.textContent=err.message||'Email verification failed. Check the code and try again.'}
+};
+try{const s=JSON.parse(sessionStorage.getItem('ct_demo_user')||'null');
+if(s&&String(s.token).startsWith('v2.')&&s.name&&VIEWS[s.role])enter(s,true);}catch(e){}
+if(window.lucide)lucide.createIcons();
+})();
+</script>
+<a href="/accountability.html" style="position:fixed;left:12px;bottom:12px;z-index:9999;background:#2F6BFF;color:#fff;padding:10px 14px;border-radius:99px">Accountability</a>
+</body></html>

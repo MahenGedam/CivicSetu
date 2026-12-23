@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CivicSetu Accountability</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>body{margin:0;font:15px system-ui,sans-serif;background:#f3f6fb;color:#1F2A44}header{background:#1F2A44;color:#fff;padding:20px}main{max-width:1000px;margin:auto;padding:16px}
+.g{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.c{background:#fff;border-radius:12px;padding:14px;margin:10px 0;border:1px solid #dde4f0}.c b.n{display:block;font-size:28px}
+.a{border-left:5px solid #EF4444}button,input,select{font:inherit;padding:9px;border-radius:8px;border:1px solid #c6d0e3;margin:3px}button{background:#2F6BFF;color:#fff;border:0;cursor:pointer}
+.w{overflow-x:auto}table{width:100%;border-collapse:collapse}td,th{padding:7px;text-align:left;border-bottom:1px solid #eee}.bar{height:8px;background:#10B981;border-radius:4px;transition:width .5s}img{max-width:180px;display:block;border-radius:8px}#map{height:320px}</style>
+<header><h1>CivicSetu</h1>Making Every Complaint Count and Every Resolution Accountable.</header>
+<main><a href="/">Back to CivicSetu</a><div class="c"><select id="who"><option value="">Citizen (signed in by email OTP)</option><option value="s">Staff</option></select>
+<input id="code" type="password" placeholder="Staff access code"><input id="name" placeholder="Employee name, as assigned"><button id="go">Open dashboard</button><p id="msg" role="status"></p></div>
+<div id="top"></div><div id="map" class="c" hidden></div><div id="list"></div></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const $=i=>document.getElementById(i),e=s=>String(s??'—').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),safe=u=>/^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(u)?`<img src="${u}" alt="Photo">`:'';
+let map,layer,data;
+async function api(p,body){let s={};try{s=JSON.parse(sessionStorage.getItem('ct_demo_user'))||{}}catch{}
+ const r=await fetch('/api/acc/'+p,{method:body?'POST':'GET',headers:{'content-type':'application/json',...($('who').value?{'x-staff-code':$('code').value}:{authorization:'Bearer '+s.token})},body:body&&JSON.stringify(body)});
+ const j=await r.json();if(!r.ok)throw Error(j.error);return j}
+function table(title,rows){const max=Math.max(1,...rows.map(r=>r.assigned));return `<div class="c w"><h2>${title}</h2><table><tr><th>Name<th>Assigned<th>Resolved<th>Overdue<th>Avg hours<th>Rating<th>Workload</tr>${rows.map(r=>`<tr><td>${e(r.name)}<td>${r.assigned}<td>${r.resolved}<td>${r.overdue}<td>${e(r.hours)}<td>${e(r.rating)}<td><div class="bar" style="width:${r.assigned/max*90}px"></div></tr>`).join('')}</table></div>`}
+async function load(){try{data=await api('dashboard?name='+encodeURIComponent($('name').value));const L_=data.complaints,done=c=>['Resolved','Pending Verification','Verified Fixed'].includes(c.status),staff=data.role!=='citizen';
+ $('msg').textContent='Signed in as '+data.role+(L_.length?'':'. No complaints to show yet.');
+ $('top').innerHTML='<div class="g">'+[['Total',L_.length],['Resolved',L_.filter(done).length],['Pending',L_.filter(c=>!done(c)).length],['Overdue',L_.filter(c=>c.overdue).length],['Escalated',L_.filter(c=>c.level&&!done(c)).length]].map(x=>`<div class="c">${x[0]}<b class="n">${x[1]}</b></div>`).join('')+'</div>'
+ +(data.alerts?`<div class="c">Alert when an area has more than <input id="th" type="number" min="1" value="${data.threshold}"><button data-a="threshold">Save</button></div>`+data.alerts.map(a=>`<div class="c a"><b>High priority: ${e(a.ward)}</b><br>${a.count} complaints, ${a.pending} pending<br>${Object.entries(a.cats).map(([k,v])=>e(k)+': '+v).join(', ')}</div>`).join(''):'')
+ +(staff?table('Employee performance',data.employees)+table('Departments',data.departments):L_.filter(c=>c.status!=='Verified Fixed'&&done(c)).map(c=>`<div class="c a">${e(c.id)} is marked resolved. Please check it and confirm below.</div>`).join(''));
+ $('list').innerHTML=L_.map(c=>{const act=(a,t)=>`<button data-a="${a}" data-id="${e(c.id)}">${t}</button>`,file=`<input type="file" accept="image/jpeg,image/png,image/webp" id="f-${e(c.id)}">`;
+ return `<div class="c${c.overdue?' a':''}"><b>${e(c.id)}</b> ${e(c.summary)}<br>${e(c.ward)}, ${e(c.department)}, ${e(c.officer)}<br>${e(c.status)}, ${e(c.priority)} priority, ${c.people} affected (group ${e(c.group)})<br>Due ${new Date(c.deadline*1000).toLocaleString()} ${c.overdue?'<b>Overdue</b>':''}
+ ${c.history.map(h=>`<br><small>${new Date(h.at*1000).toLocaleString()}: ${e(h.to)}, ${e(h.why)}</small>`).join('')}
+ ${c.photo?`<p>Photo check: ${e(c.photo.verdict)} (${e(c.photo.reason)})</p>${safe(c.photo.image)}`:''}${c.evidence?`<p>Resolution evidence: ${e(c.evidence.note)}</p>${safe(c.evidence.image)}`:''}<div>
+ ${!staff&&!done(c)?file+act('photo','Upload complaint photo'):''}${!staff&&done(c)&&c.status!=='Verified Fixed'?`<select id="r-${e(c.id)}"><option value="5">5 stars</option><option>4</option><option>3</option><option>2</option><option>1</option></select>`+act('confirm','Yes, it is fixed'):''}${!staff&&done(c)?act('reopen','Problem still exists'):''}
+ ${staff&&!done(c)?file+`<input id="n-${e(c.id)}" placeholder="What was done">`+act('resolve','Mark resolved'):''}${['senior','commissioner'].includes(data.role)&&c.photo?act('review1','Accept photo')+act('review0','Reject photo'):''}</div></div>`}).join('');
+ const pts=L_.filter(c=>c.gps&&isFinite(c.gps.lat)&&isFinite(c.gps.lng));$('map').hidden=!staff||!pts.length;
+ if(!$('map').hidden&&window.L){map||=L.map('map');L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);layer?.remove();layer=L.layerGroup(pts.map(c=>L.circle([c.gps.lat,c.gps.lng],{radius:150,stroke:false,fillColor:'#EF4444',fillOpacity:.25}))).addTo(map);map.invalidateSize();map.fitBounds(pts.map(c=>[c.gps.lat,c.gps.lng]),{maxZoom:15})}
+}catch(x){$('msg').textContent=x.message;$('top').innerHTML=$('list').innerHTML='';$('map').hidden=true}}
+$('go').onclick=load;
+document.onclick=async v=>{let a=v.target.dataset.a;if(!a)return;const id=v.target.dataset.id,body={};
+ try{if(a==='threshold'){await api(a,{threshold:+$('th').value})}else{if(a.startsWith('review')){body.ok=a==='review1';a='review'}
+  const f=$('f-'+id)?.files[0];if(f)body.image=await new Promise(y=>{const r=new FileReader;r.onload=()=>y(r.result);r.readAsDataURL(f)});
+  body.note=$('n-'+id)?.value;body.rating=+($('r-'+id)?.value);v.target.disabled=true;await api(`complaints/${encodeURIComponent(id)}/${a}`,body)}await load()}catch(x){v.target.disabled=false;alert(x.message)}}
+</script>
+<script src="/js/notifications.js"></script></html>
