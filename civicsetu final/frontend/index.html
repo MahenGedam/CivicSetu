@@ -987,7 +987,8 @@ go('home');if(S.drafts.length&&navigator.onLine)window.dispatchEvent(new Event('
 (()=>{const g=i=>document.getElementById(i);let phone='',email='',name='',role='citizen',tR;
 const VIEWS={citizen:['home','assistant','overview','pulse','map','register','tracking','settings'],officer:['command','pulse','map','tracking','settings'],senior:['trust','command','map','depts','ledger','overview','settings']},START={citizen:'home',officer:'command',senior:'trust'};
 const LBL={citizen:'Citizen',officer:'Field Officer',senior:'Senior Officer'};
-function staffLogin(){const er=g('lg-e1'),id=g('lg-sid').value.trim().toUpperCase(),pw=g('lg-spw').value,b=g('lg-b1');
+function updateLoginRole() { const selected = document.querySelector('[name=lg-role]:checked'); role = selected ? selected.value : 'citizen'; const citizen = g('lg-cit'), staff = g('lg-staff'), button = g('lg-b1'), error = g('lg-e1'); if (citizen) citizen.classList.toggle('hidden', role !== 'citizen'); if (staff) staff.classList.toggle('hidden', role === 'citizen'); if (button) button.textContent = role === 'citizen' ? 'Send email OTP' : 'Continue'; if (error) error.textContent = ''; } document.querySelectorAll('[name=lg-role]').forEach(input => input.addEventListener('change', updateLoginRole)); updateLoginRole();
+      function staffLogin(){const er=g('lg-e1'),id=g('lg-sid').value.trim().toUpperCase(),pw=g('lg-spw').value,b=g('lg-b1');
   if(!id||!pw){er.textContent='Enter your Officer ID and passcode.';return}
   b.disabled=true;b.textContent='Checking…';er.textContent='';
   window.CivicSetuAPI.login({staff_id:id,password:pw,role})
